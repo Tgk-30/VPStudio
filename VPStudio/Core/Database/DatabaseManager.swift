@@ -1577,6 +1577,7 @@ actor DatabaseManager {
                 table.column("requiresAccount", .boolean).notNull()
             }
         }
+        migrator.registerMigration("v33_source_places") { db in try SourcePlace.migrate(db) }
 
         let writer = try dbPool
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -2618,7 +2619,9 @@ actor DatabaseManager {
         try await dbPool.write { db in
             guard let current = try WatchHistory.fetchOne(db, key: snapshot.id),
                   current == snapshot else { return false }
-            return try WatchHistory.deleteOne(db, key: snapshot.id)
+            let removed = try WatchHistory.deleteOne(db, key: snapshot.id)
+            try SourcePlace.forgetWithoutHistory(db, mediaID: snapshot.mediaId)
+            return removed
         }
     }
 
@@ -2921,13 +2924,14 @@ actor DatabaseManager {
     func runRetentionSweepIfNeeded(
         interval: TimeInterval = 3600,
         maxEntries: Int = DatabaseManager.watchHistoryRetentionCap,
-        ttl: TimeInterval = DatabaseManager.watchHistoryRetentionTTL
+        ttl: TimeInterval = DatabaseManager.watchHistoryRetentionTTL,
+        playing: String? = nil
     ) async throws -> Int {
         let now = Date()
         let lastSweep = lastRetentionSweepDate ?? .distantPast
         guard now.timeIntervalSince(lastSweep) >= interval else { return 0 }
         lastRetentionSweepDate = now
-        return try await applyWatchHistoryRetentionPolicy(maxEntries: maxEntries, ttl: ttl, now: now)
+        return try await applyWatchHistoryRetentionPolicy(maxEntries: maxEntries, ttl: ttl, now: now, playing: playing)
     }
 
     /// Marks an episode as watched (creates a completed WatchHistory entry).
@@ -3153,7 +3157,9 @@ actor DatabaseManager {
             let completions = WatchHistory.filter(ids.contains(WatchHistory.Columns.mediaId))
                 .filter(WatchHistory.Columns.episodeId == nil && WatchHistory.Columns.isCompleted == true)
             guard marked else {
-                return try completions.filter(WatchHistory.Columns.watchedAt <= persistedTime).deleteAll(db) > 0
+                let removed = try completions.filter(WatchHistory.Columns.watchedAt <= persistedTime).deleteAll(db) > 0
+                try SourcePlace.forgetWithoutHistory(db, mediaID: scopedID)
+                return removed
             }
             guard try completions.fetchCount(db) == 0 else { return false }
             let checkpoints = try Self.watchCheckpointStamps(in: db, mediaIDs: ids, episodeIDs: nil, unfinishedOnly: true)
@@ -3184,6 +3190,7 @@ actor DatabaseManager {
                 .filter(mediaIDCandidates.contains(WatchHistory.Columns.mediaId))
                 .filter(WatchHistory.Columns.episodeId == nil)
                 .deleteAll(db)
+            try SourcePlace.forgetWithoutHistory(db, mediaID: mediaId)
         }
     }
 
@@ -3196,7 +3203,8 @@ actor DatabaseManager {
     public func applyWatchHistoryRetentionPolicy(
         maxEntries: Int = DatabaseManager.watchHistoryRetentionCap,
         ttl: TimeInterval = DatabaseManager.watchHistoryRetentionTTL,
-        now: Date = Date()
+        now: Date = Date(),
+        playing: String? = nil
     ) async throws -> Int {
         try await dbPool.write { db in
             let effectiveMaxEntries = max(maxEntries, 0)
@@ -3235,6 +3243,9 @@ actor DatabaseManager {
                 """,
                 arguments: [effectiveMaxEntries]
             )
+
+            // The film that is playing may not have been saved to history yet.
+            try SourcePlace.forgetWithoutHistory(db, except: playing)
 
             let afterCount = try Int.fetchOne(
                 db,
@@ -4713,7 +4724,7 @@ actor DatabaseManager {
         }
     }
 
-    private static func playbackTrackingAuthority(in db: Database) throws -> PlaybackTrackingAuthority? {
+    static func playbackTrackingAuthority(in db: Database) throws -> PlaybackTrackingAuthority? {
         let mode = try String.fetchOne(db, sql: "SELECT value FROM app_settings WHERE key = ?",
                                        arguments: [SettingsKeys.guestModeEnabled])
         guard mode == nil || mode == "0" || mode?.lowercased() == "false" else { return nil }
@@ -5720,6 +5731,7 @@ actor DatabaseManager {
         libraryReturns.databaseDidChange()
         try await dbPool.write { db in
             let tables = [
+                "source_places",
                 "media_sources",
                 "local_models",
                 "ai_context_snapshots",

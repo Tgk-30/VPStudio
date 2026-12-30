@@ -296,17 +296,18 @@ struct NativeMediaVODSessionTests {
         await fixture.session.shutdown()
     }
 
-    @Test func unsupportedIndexedHEVCIsRejectedBeforePublishingANativeEndpoint() async throws {
+    /// x265 writes open groups by default. They are handed over as they are; `NativeMediaVODPlan` checks where each begins.
+    @Test func indexedHEVCWithOpenGroupsIsHandedOver() async throws {
         let fixture = try await makeFixture(resource: "NativeMediaProducer")
         defer { fixture.origin.stop(); fixture.session.stop() }
-        // Producer delivery preserves a downstream policy rejection as its own
-        // bounded error. No validated group or endpoint may escape this source.
-        await #expect(throws: NativeMediaRemuxProducer.Failure.downstream) {
-            try await fixture.session.start(preparingSourceTime: 8.5)
-        }
-        #expect(fixture.session.snapshot.activeJobs == 0 && fixture.session.snapshot.generations == 0)
+        _ = try await fixture.session.start(preparingSourceTime: 8.5)
+        let master = String(decoding: try await fixture.session.resource(.master), as: UTF8.self)
+        #expect(master.contains("hvc1.1.") && !master.contains("avc1"), "\(master)")
+        let video = try await fixture.session.resource(.segment(track: 0, sequence: 8))
+        let timing = try NativeFragmentTiming(fragment: video)
+        #expect(timing.sequenceNumber == 9 && timing.sampleCount > 0)
         await fixture.session.shutdown()
-        #expect(fixture.session.snapshot.stopped && fixture.session.snapshot.sourceCacheBytes == 0)
+        #expect(fixture.session.snapshot.stopped && fixture.session.snapshot.activeJobs == 0 && fixture.session.snapshot.sourceCacheBytes == 0)
     }
 
     @Test func startupJustBeforeEndValidatesTheLastIntervalButEndItselfCannotResume() async throws {
@@ -343,9 +344,17 @@ struct NativeMediaVODSessionTests {
     func invalidStartupSourceTimesDoNotPublishAnEndpoint(time: Double) async throws {
         let fixture = try await makeFixture()
         defer { fixture.origin.stop(); fixture.session.stop() }
-        await #expect(throws: NativeMediaVODPlan.Failure.invalidTiming) {
-            try await fixture.session.start(preparingSourceTime: time)
+        if time == 20 {
+            // A place the film doesn't have says so, with both times.
+            await #expect(throws: PlayerSourcePositionMismatch(requested: 20, duration: 12.021)) {
+                try await fixture.session.start(preparingSourceTime: time)
+            }
+        } else {
+            await #expect(throws: NativeMediaVODPlan.Failure.invalidTiming) {
+                try await fixture.session.start(preparingSourceTime: time)
+            }
         }
+        #expect(fixture.session.transportSnapshot == nil && fixture.session.snapshot.generations == 0)
         await fixture.session.shutdown()
     }
 
@@ -376,7 +385,8 @@ struct NativeMediaVODSessionTests {
                 restoreAutomatic: { selectionChanges += 1; item.selectMediaOptionAutomatically(in: group) })
             return true
         }, onText: { _ in }) : nil
-        relay?.renderInApp(true)
+        // Apple's captions first: only what they showed has to be cleared.
+        relay?.renderInApp(false)
         defer { relay?.detach() }
         let attributes: [String: Any]? = format == "default" ? nil : [kCVPixelBufferPixelFormatTypeKey as String:
             format == "bgra" ? kCVPixelFormatType_32BGRA : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]

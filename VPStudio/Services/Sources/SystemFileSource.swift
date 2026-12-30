@@ -31,9 +31,15 @@ final class SourceFileAccess: Sendable {
 }
 
 struct SourcePlayback: Sendable {
-    let request: PlayerSessionRequest
+    var request: PlayerSessionRequest
     var access: SourceFileAccess?
     var reporter: ServerCheckpointSink?
+
+    /// Right after the player session of `request` has begun.
+    @MainActor func attach(to appState: AppState) {
+        access?.retainForPlayback(in: appState, id: request.id)
+        if let reporter { ServerWatchReporter(reporter: reporter).start(in: appState, id: request.id) }
+    }
 
     static func prepare(stream: StreamInfo, source: MediaSource, item: SourceItem,
                         store: MediaSourceStore, access: SourceFileAccess? = nil,
@@ -153,6 +159,13 @@ actor SystemFileSource {
         }
         guard source.kind == .folder else { throw SourceIssue.changed }
         return try Self.children(at: url, path: path)
+    }
+
+    /// One saved film, with the reason when it can't be opened.
+    func item(_ source: MediaSource, path: String) async throws -> SourceItem {
+        let access = try await resolve(source)
+        defer { withExtendedLifetime(access) {} }
+        return try Self.resolveChild(path, under: access.root).1
     }
 
     private static func children(at url: URL, path: String) throws -> [SourceItem] {

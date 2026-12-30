@@ -1560,6 +1560,7 @@ struct DiscoverView: View {
                         onViewDetails: { preview in
                             cancelContinueWatchingResume()
                             rememberHomeSection(.continueWatching)
+                            guard !MediaSource.owns(mediaID: preview.id) else { return appState.openMediaSources() }
                             appState.discoverDetailRoute = DiscoverNavigationPolicy.continueWatchingRoute(for: preview)
                         },
                         onBrowseEpisodes: openContinueWatchingEpisodeGuide,
@@ -1886,6 +1887,7 @@ struct DiscoverView: View {
                         guard ownsContinueWatchingRecovery(notice, showing: item.history, in: section) else { return }
                         rememberHomeSection(section)
                         continueWatchingSourceNotice = nil
+                        guard !notice.failure.opensSources else { return appState.openMediaSources() }
                         appState.discoverDetailRoute = DiscoverNavigationPolicy.continueWatchingRoute(for: preview)
                     },
                     onDismiss: {
@@ -2589,6 +2591,7 @@ struct MediaRow: View {
         let episodes: (() -> Void)? = browseEpisodeItemIDs?.contains(id) != false
             ? onBrowseEpisodes.map { open in { open(item) } } : nil
         let actions = ContinueWatchingCardActions(onDetails: onViewDetails.map { open in { open(item) } },
+            opensSources: MediaSource.owns(mediaID: item.id),
             onStartOver: restartableItemIDs.contains(id) ? onStartOver.map { start in { start(item) } } : nil,
             onRemove: onRemoveFromShelf.map { remove in { remove(item) } })
         return ContinueWatchingCardTile(item: item, actions: actions, onEpisodes: episodes,

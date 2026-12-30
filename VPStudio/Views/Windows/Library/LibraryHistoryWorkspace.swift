@@ -354,6 +354,7 @@ struct LibraryHistoryWorkspace: View {
     let onDetails: (LibraryHistoryPolicy.Row) -> Void
     let onRemove: (LibraryHistoryPolicy.Row) -> Void
     var onDismissResumeRecovery: (String) -> Void = { _ in }
+    var onOpenSources: () -> Void = {}
 
     var body: some View {
         let unfinished = presentation.unfinished
@@ -489,7 +490,7 @@ struct LibraryHistoryWorkspace: View {
                         onRetry: {
                             if resumeSourceNotice?.restartHistory != nil { pendingRestart = row }
                             else { onResume(row) }
-                        }, onDetails: { onDetails(row) },
+                        }, onDetails: { recoveryFailure.opensSources ? onOpenSources() : onDetails(row) },
                         onDismiss: { onDismissResumeRecovery(row.history.id) })
                 }
                 FlowLayout(spacing: VPSpace.tight, wrapsWideItems: true) {
@@ -514,9 +515,12 @@ struct LibraryHistoryWorkspace: View {
                             .accessibilityLabel("Start over \(row.preview.title), \(row.detail)")
                     }
                     if recoveryFailure == nil {
-                        Button("Details") { onDetails(row) }
+                        // A film from Sources has no title page.
+                        let fromSources = MediaSource.owns(mediaID: row.history.mediaId)
+                        Button(fromSources ? "Sources" : "Details") { fromSources ? onOpenSources() : onDetails(row) }
                             .buttonStyle(VPButtonStyle(kind: .secondary))
-                            .accessibilityLabel("Open details for \(row.preview.title), \(row.detail)")
+                            .accessibilityLabel(fromSources ? "Open Sources, \(row.preview.title)"
+                                                : "Open details for \(row.preview.title), \(row.detail)")
                     }
                     Button { onRemove(row) } label: {
                         Image(systemName: "trash")

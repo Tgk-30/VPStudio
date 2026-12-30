@@ -304,6 +304,10 @@ private struct BrowserPlaybackWindow: View {
             }
         }
         .background(PlayerWindowSceneAccessor(windowScene: $browserScene).frame(width: 0, height: 0))
+        .onChange(of: browserScene, initial: true) { _, scene in
+            guard playback.request == nil else { return }
+            scene?.requestGeometryUpdate(PlayerWindowGeometryPreferences.browser())
+        }
     }
 
     private func start(_ request: PlayerSessionRequest, windowID: UUID) -> Bool {
@@ -316,6 +320,7 @@ private struct BrowserPlaybackWindow: View {
                size.width > 0, size.height > 0 {
                 returnGeometry = (ObjectIdentifier(scene), size)
             }
+            browserScene?.requestGeometryUpdate(PlayerWindowGeometryPreferences.hostedPlayer())
             PlaybackTrace.emit("player mounted in original browser scene")
         }
         return true
@@ -323,9 +328,9 @@ private struct BrowserPlaybackWindow: View {
 
     private func close(_ sessionID: UUID) {
         guard playback.unmount(sessionID: sessionID) else { return }
-        if let previous = returnGeometry, let scene = browserScene, previous.scene == ObjectIdentifier(scene) {
-            scene.requestGeometryUpdate(UIWindowScene.GeometryPreferences.Vision(
-                size: previous.size, resizingRestrictions: .freeform))
+        if let scene = browserScene {
+            let previous = returnGeometry.flatMap { $0.scene == ObjectIdentifier(scene) ? $0.size : nil }
+            scene.requestGeometryUpdate(PlayerWindowGeometryPreferences.browser(size: previous))
         }
         returnGeometry = nil
         PlaybackTrace.emit("player unmounted from original browser scene")

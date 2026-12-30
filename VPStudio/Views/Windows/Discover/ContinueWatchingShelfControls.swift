@@ -249,7 +249,9 @@ struct YAWFHomeHistoryReadNotice: View {
 }
 
 struct ContinueWatchingCardActions: View {
+    /// The film's own page: its title page, or Sources for a film without one.
     var onDetails: (() -> Void)? = nil
+    var opensSources = false
     var onStartOver: (() -> Void)? = nil
     var onRemove: (() -> Void)? = nil
 
@@ -257,7 +259,8 @@ struct ContinueWatchingCardActions: View {
 
     var body: some View {
         if let onDetails {
-            Button("View Details", systemImage: "info.circle", action: onDetails)
+            Button(opensSources ? "Open Sources" : "View Details",
+                   systemImage: opensSources ? "externaldrive" : "info.circle", action: onDetails)
         }
         if let onStartOver {
             Button("Start Over", systemImage: "arrow.counterclockwise", action: onStartOver)
@@ -623,9 +626,9 @@ struct ResumeReadyLinkRecovery: View {
                 Button(failure.retryTitle(isStartingOver: isStartingOver), systemImage: "arrow.clockwise", action: onRetry)
                     .buttonStyle(VPButtonStyle(kind: offersEngineAction ? .secondary : .primary))
                     .accessibilityIdentifier("saved-resume.retry")
-                Button("Open Details", action: onDetails)
+                Button(failure.opensSources ? "Open Sources" : "Open Details", action: onDetails)
                     .buttonStyle(VPButtonStyle(kind: .secondary))
-                    .accessibilityIdentifier("saved-resume.details")
+                    .accessibilityIdentifier(failure.opensSources ? "saved-resume.sources" : "saved-resume.details")
                 Button("Dismiss", action: onDismiss)
                     .buttonStyle(VPButtonStyle(kind: .secondary))
                     .accessibilityIdentifier("saved-resume.dismiss")

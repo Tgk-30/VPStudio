@@ -414,6 +414,16 @@ struct QuickJumpSheet: View {
     @State private var failed = false
     @AppStorage(PlayerControlPreferences.storageKey) private var controls = Data()
 
+    private var rows: [QuickJump] {
+        QuickJump.results(query, preferences: VPNavigationStore.shared.preferences, canSaveTheme: VPAppearanceStore.shared.canSave,
+                          experience: experience, language: navText, offersSimklCleanup: offersSimklCleanup)
+    }
+
+    /// The highlighted row.
+    private func active(in rows: [QuickJump]) -> QuickJump? {
+        selected.flatMap { rows.contains($0) ? $0 : nil } ?? rows.first
+    }
+
     private func choose(_ command: QuickJump) {
         if command == .shortcuts || command == .welcome {
             focused = false
@@ -425,9 +435,8 @@ struct QuickJumpSheet: View {
 
     var body: some View {
         let appearance = VPAppearanceStore.shared
-        let rows = QuickJump.results(query, preferences: VPNavigationStore.shared.preferences, canSaveTheme: appearance.canSave,
-                                     experience: experience, language: navText, offersSimklCleanup: offersSimklCleanup)
-        let active = selected.flatMap { rows.contains($0) ? $0 : nil } ?? rows.first
+        let rows = self.rows
+        let active = self.active(in: rows)
         NavigationStack {
             VStack(spacing: VPSpace.tight) {
                 if help == .welcome {
@@ -445,10 +454,11 @@ struct QuickJumpSheet: View {
                         .accessibilityHint("Use the arrow keys to choose a result and Return to open it.")
                         .focused($focused)
                         .onChange(of: query) { _, _ in selected = nil }
-                        .onSubmit { if let active { choose(active) } }
+                        // Asked again here: the field keeps the action it was given before the arrows moved the highlight.
+                        .onSubmit { if let row = self.active(in: self.rows) { choose(row) } }
                         .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { key in
                             guard key.modifiers.intersection([.command, .option, .control, .shift]).isEmpty else { return .ignored }
-                            selected = QuickJump.move(active, by: key.key == .upArrow ? -1 : 1, in: rows)
+                            selected = QuickJump.move(self.active(in: self.rows), by: key.key == .upArrow ? -1 : 1, in: self.rows)
                             return .handled
                         }
                         .padding(.horizontal, VPSpace.normal)

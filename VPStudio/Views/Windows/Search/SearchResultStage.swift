@@ -496,7 +496,7 @@ struct SearchSpotlightResumeSourceRecovery: Equatable {
         case .savedSourceUnavailable, .savedDownloadUnavailable, .readyLinkTimedOut, .playbackModeUnavailable:
             break
         case .checkpointChanged, .checkpointUnconfirmed, .historyUnavailable, .downloadLibraryUnavailable,
-             .playbackSettingsUnavailable, .offline:
+             .playbackSettingsUnavailable, .offline, .source:
             return nil
         }
         self.selection = selection

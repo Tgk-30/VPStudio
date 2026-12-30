@@ -97,7 +97,7 @@ struct AppStateResetInventoryTests {
             "download_tasks", "saved_download_subtitles", "app_settings", "debrid_configs", "indexer_configs",
             "user_taste_profiles", "taste_events", "environment_assets", "ai_usage_log", "ai_context_snapshots",
             "trakt_list_mappings", "local_models", "identity_fold_log", "continue_watching_removals",
-            "discover_episode_continuations", "media_sources"]
+            "discover_episode_continuations", "media_sources", "source_places"]
         #expect(Set(before.keys) == tables)
         for table in ["media_cache", "episodes", "watch_history", "discover_episode_continuations",
                       "user_library", "download_tasks", "app_settings", "media_sources"] {

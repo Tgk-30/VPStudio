@@ -203,6 +203,14 @@ final class AppState {
     var selectedTab: SidebarTab = QARuntimeOptions.initialTab ?? .discover {
         didSet { if selectedTab != oldValue { browserNavigationRevision &+= 1 } }
     }
+    /// Set until Library has shown Sources.
+    var wantsMediaSources = false
+    func openMediaSources() {
+        wantsMediaSources = true
+        selectedTab = .library
+    }
+    /// What a film resumed from Sources needs once its player opens: the file's access and the server's reports.
+    @ObservationIgnored private var resumedSource: SourcePlayback?
     let browsingExperience = BrowsingExperienceStore()
     let navigationLanguage = NavigationLanguageStore()
     var navigationLayout: NavigationLayout = .bottomTabBar
@@ -1391,7 +1399,7 @@ final class AppState {
                 // Housekeeping is not a setup prerequisite. Let the affected
                 // history screen explain and retry an unavailable read.
                 do {
-                    _ = try await database.runRetentionSweepIfNeeded()
+                    _ = try await database.runRetentionSweepIfNeeded(playing: activePlayerSession?.mediaId)
                 } catch {
                     try Task.checkCancellation()
                     let message = AppStateErrorPresentationPolicy.displayMessage(for: error)
@@ -1605,7 +1613,7 @@ final class AppState {
             return nil
         }
 
-        let removedHistoryEntryCount = (try? await database.runRetentionSweepIfNeeded()) ?? 0
+        let removedHistoryEntryCount = (try? await database.runRetentionSweepIfNeeded(playing: activePlayerSession?.mediaId)) ?? 0
         guard !Task.isCancelled else { return nil }
         guard expectedGeneration == stateGeneration,
               expectedCredentialGeneration == traktSyncGeneration,
@@ -2167,6 +2175,7 @@ final class AppState {
         }
         let reset = resetDependencies ?? ResetDependencies()
         isResettingAllData = true
+        resumedSource = nil
         browsingExperience.invalidate()
         navigationLanguage.invalidate()
         rootDownloadBadge.reset()
@@ -2544,6 +2553,8 @@ final class AppState {
         shouldRestoreImmersiveAfterSuspension = false
         clearMainWindowSuppressionForPlayer()
         activePlayerSession = request
+        if let source = resumedSource, source.request.id == request.id { source.attach(to: self) }
+        resumedSource = nil
     }
 
     func rememberEpisodeGuidePlaybackOrigin(_ origin: DetailBrowserOrigin, sessionID: UUID, mountID: UUID) {
@@ -2886,6 +2897,16 @@ final class AppState {
         if startsOver, WatchProgressResumePolicy.savedSource(for: latest) == nil {
             throw ContinueWatchingResumeError.savedSourceUnavailable
         }
+        if MediaSource.owns(mediaID: latest.mediaId) {
+            return try await resumeFromSources(latest, at: resume, ownsResume: ownsResume) {
+                do {
+                    guard let historyCommitFence else { return try await readCheckpoint().map { matchesCheckpoint($0, latest) } ?? false }
+                    return try await historyCommitFence.readForCommit(readCheckpoint).map { matchesCheckpoint($0, latest) } ?? false
+                } catch ResumeHistoryCommitFence.Failure.changing {
+                    throw ContinueWatchingResumeError.checkpointUnconfirmed
+                }
+            }
+        }
         let fingerprint = latest.downloadedCopyFingerprint
         let savedContext = fingerprint == nil ? latest.savedPlaybackContext(type: preview.type,
             mediaIDs: [history.mediaId, latest.mediaId, preview.id, identity.mediaId], cachedEpisode: cachedEpisode) : nil
@@ -3029,6 +3050,42 @@ final class AppState {
         request.initialContinueWatchingResume = startsOver ? nil : resume
         request.initialContinueWatchingRestart = startsOver
         return request
+    }
+
+    /// The very film this history belongs to, from its saved location. Never another copy.
+    private func resumeFromSources(_ history: WatchHistory, at resume: TimeInterval,
+                                   ownsResume: @MainActor () -> Bool,
+                                   isUnchanged: @MainActor () async throws -> Bool) async throws -> PlayerSessionRequest? {
+        resumedSource = nil
+        let browser = SourceBrowser(store: MediaSourceStore(database: database, secrets: secretStore,
+            gate: dataMutationGate, generation: dataMutationGeneration))
+        let playback: SourcePlayback
+        do {
+            guard let opened = try await browser.reopen(mediaID: history.mediaId) else {
+                throw ContinueWatchingResumeError.source(nil)
+            }
+            playback = opened
+        } catch let error as ContinueWatchingResumeError {
+            throw error
+        } catch {
+            try Task.checkCancellation()
+            throw ContinueWatchingResumeError.source(.from(error))
+        }
+        guard ownsResume() else { return nil }
+        switch await confirmEmbeddedPlayback(playback.request.stream, ownsLaunch: ownsResume) {
+        case .allowed: break
+        case .unsupported(let mode): throw ContinueWatchingResumeError.playbackModeUnavailable(mode)
+        case .sourceChanged: throw ContinueWatchingResumeError.source(.changed)
+        case .settingsUnavailable: throw ContinueWatchingResumeError.playbackSettingsUnavailable
+        case .offline: throw ContinueWatchingResumeError.offline
+        case .superseded: return nil
+        }
+        guard try await isUnchanged() else { throw ContinueWatchingResumeError.checkpointChanged }
+        guard ownsResume() else { return nil }
+        var resumed = playback
+        resumed.request.initialDownloadedStart = .resume(resume)
+        resumedSource = resumed
+        return resumed.request
     }
 
     var managedDownloadsDirectory: URL {

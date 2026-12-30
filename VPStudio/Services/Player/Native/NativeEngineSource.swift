@@ -175,7 +175,9 @@ enum NativeEngineSource {
                 } else {
                     try NativeMediaInput(reader: demux, container: container)
                 }
-                input.subtitleSide = side(of: demux, container, index: catalog)
+                input.subtitleSide = stream.streamURL.isFileURL
+                    ? side(ofFile: stream.streamURL, pin: filePin, container, index: catalog)
+                    : side(of: demux, container, index: catalog)
                 return input
             } catch {
                 try Task.checkCancellation()
@@ -197,6 +199,23 @@ enum NativeEngineSource {
         }
         return NativeSubtitleSideSource(index: index, lines: { try reader(chunk: 32 * 1_024, $0) }) { watch in
             let cursor = try reader(chunk: 1_024 * 1_024, watch)
+            if let index, index.indexOrigin != .authored, index.ownsRecoveredIndex(for: cursor) {
+                return try NativeMediaInput.openingVOD(reader: cursor, container: container, matroska: index)
+            }
+            return try NativeMediaInput(reader: cursor, container: container)
+        }
+    }
+
+    /// Another way into a file on this device, the same file as the film's own reader has.
+    private static func side(ofFile url: URL, pin: NativeMediaFileReader.RepresentationPin, _ container: NativeMediaInput.Container,
+                             index: NativeMatroskaCueCatalog?) -> NativeSubtitleSideSource {
+        @Sendable func reader(_ watch: NativeSubtitleSideSource.Watch) throws -> any NativeMediaByteReader {
+            let reader = try NativeMediaFileReader(url: url, representationPin: pin)
+            watch { reader.cancel() }
+            return reader
+        }
+        return NativeSubtitleSideSource(index: index, lines: reader) { watch in
+            let cursor = try reader(watch)
             if let index, index.indexOrigin != .authored, index.ownsRecoveredIndex(for: cursor) {
                 return try NativeMediaInput.openingVOD(reader: cursor, container: container, matroska: index)
             }

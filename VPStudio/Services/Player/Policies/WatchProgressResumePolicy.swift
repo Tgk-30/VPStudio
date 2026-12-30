@@ -150,6 +150,8 @@ enum ContinueWatchingResumeError: LocalizedError, Equatable {
     case playbackModeUnavailable(PlayerPlaybackMode)
     case playbackSettingsUnavailable
     case offline
+    /// A film from Sources. Nil: where it is was never kept.
+    case source(SourceIssue?)
 
     var sourceFailure: SavedResumeSourceFailure? {
         switch self {
@@ -159,6 +161,7 @@ enum ContinueWatchingResumeError: LocalizedError, Equatable {
         case .downloadLibraryUnavailable: .downloadLibraryUnavailable
         case .playbackModeUnavailable(let mode): .unsupported(mode)
         case .playbackSettingsUnavailable: .settingsUnavailable
+        case .source(let issue): .source(issue)
         case .checkpointChanged, .checkpointUnconfirmed, .historyUnavailable, .offline: nil
         }
     }
@@ -174,6 +177,7 @@ enum ContinueWatchingResumeError: LocalizedError, Equatable {
         case .downloadLibraryUnavailable: "Couldn’t check downloaded copies. No other source was opened. Try again."
         case .playbackModeUnavailable(let mode): "\(mode.title) can’t open this saved copy. Your position is still saved."
         case .playbackSettingsUnavailable: "Playback settings couldn’t be read. Your position is still saved."
+        case .source(let issue): SavedResumeSourceFailure.source(issue).guidance
         case .offline: "Streaming is turned off in Offline mode. Your position is still saved, and downloads still play."
         }
     }
@@ -188,6 +192,7 @@ enum SavedResumeSourceFailure: Equatable {
     case downloadLibraryUnavailable
     case unsupported(PlayerPlaybackMode)
     case settingsUnavailable
+    case source(SourceIssue?)
 
     var title: String {
         switch self {
@@ -199,6 +204,8 @@ enum SavedResumeSourceFailure: Equatable {
         case .downloadLibraryUnavailable: "Couldn’t check downloaded copies"
         case .unsupported(let mode): "\(mode.title) can’t open this saved copy"
         case .settingsUnavailable: "Couldn’t read the playback engine"
+        case .source(nil): "Open this film in Sources"
+        case .source: "Couldn’t open this film"
         }
     }
 
@@ -208,8 +215,15 @@ enum SavedResumeSourceFailure: Equatable {
         case .noReadyCopy: "Open Details for this episode or title to choose a ready source."
         case .missingDownload: "Restore the original download to resume, or open Details to choose another copy."
         case .downloadLibraryUnavailable: "Retry to check the same video. No other source was opened."
+        case .source(let issue): issue.map { $0.errorDescription } ?? "VPStudio has no saved place for this film. Open it in Sources, and next time resume its newest entry."
         case .timedOut, .unavailable, .settingsUnavailable, .historyUnavailable: nil
         }
+    }
+
+    /// A film from Sources has no title page to choose another copy on.
+    var opensSources: Bool {
+        if case .source = self { return true }
+        return false
     }
 
     var offersEngineSettings: Bool {

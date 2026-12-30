@@ -35,7 +35,7 @@ xcodebuild test -scheme VPStudio \
 
 `<SuiteName>` is the name of the `@Suite` type, which often differs from the file name. If you have several simulators with the same name, use `id=<simulator id>` in place of `name=`.
 
-Three tests are known to fail and have no fix yet: `coldHEVCResumeAndItsPausedRepeatMustMatchIndependentSourcePixels`, `invalidStartupSourceTimesDoNotPublishAnEndpoint` and `unsupportedIndexedHEVCIsRejectedBeforePublishingANativeEndpoint`. A full run can take well over an hour.
+A full run can take well over an hour.
 
 Some tests play audible tones. Turn your sound down before a full run.
 

@@ -1,6 +1,6 @@
 # Known issues
 
-For version 3.0.0, build 110. These are known and not fixed in this build. What has been tested, and how far, is in [Feature status](FEATURE_STATUS.md).
+For version 3.0.1, build 111. These are known and not fixed in this build. What has been tested, and how far, is in [Feature status](FEATURE_STATUS.md).
 
 ## Episode lists of a season that is still airing
 
@@ -20,8 +20,7 @@ These were found by reading the code. How often they happen with real series is 
 - Some films have shown small, regular skips on a headset. The cause is not confirmed.
 - After a skip in a film played over a network, one wrong frame can flash before the right one.
 - Heavy films over a slow connection can stop to load, most of all with Apple's player.
-- After **Resume**, the subtitle line that belongs to the current moment can be missing. Skipping away and back to it brings it up.
-- After a skip in a paused 4K film, the old picture can stay for a second or two beside the new time. Seen in the simulator with one heavy test film.
+- After a skip in a paused 4K film, the old picture can stay for a second or two. **Seeking to** and the new time show meanwhile. Seen in the simulator with one heavy test film.
 - Found by reading the code, not seen in use:
   - With Motion set to Reduced, a row that removes itself in Repeat & Step or Subtitle Timing might make VPStudio quit when it is pressed after scrolling.
   - A skip in an HLS stream that does not mark its key pictures can fail after about 25 seconds.
@@ -36,16 +35,14 @@ Seen in the simulator, in a review of the app:
 
 | Issue | What you may see | What helps |
 | --- | --- | --- |
-| Home and History cannot open a film that was started from Sources | "The saved source isn't available" or "No saved copy is ready", and a page that asks for a catalog | Open the film again in **Library → Sources**. It offers the saved position |
-| Canceling a refresh empties the list | No files and no message | Refresh again |
-| **Retry** after a film could not be opened reloads the folder only | The message goes, and the film does not start | Choose the film again |
+| Home and History cannot open a film in a Sources folder or on a server that was last watched in 3.0.0 or earlier, or whose location was forgotten | "Open this film in Sources" | Open it once in **Library → Sources**. From then on, Resume works for its newest entry |
 | Playback details call a film from a server "Downloads only" | A wrong description. Nothing was downloaded | |
 | After setup is skipped, Home asks for setup again | No direct way to your own files | **Library → Sources** |
 
 ## Settings, lists and rooms
 
-- If you make the main window very low, Back, the page header and the last row can be cut off, even after scrolling. Make the window taller.
-- In a room, after a change of seat or room, the controls can cover the subtitles. Hide the controls and show them again.
+- In a room, if you move while the controls are up, they can cover the subtitles. Hide the controls and show them again.
+- If the text size changes while the statistics page is open in a light theme, its text can be hard to read. Close the page and open it again.
 - After a tall video, the controls can be below the picture. Look down.
 - Pinning a player control, or choosing a room, reorders the list. Look before you press the same place again.
 - Previewing some rooms also makes them the saved room. **Use Movie Window** undoes it.
@@ -76,5 +73,4 @@ Seen in the simulator, in a review of the app:
 
 ## Tests
 
-- Three tests fail and have no fix yet. They are named in [CONTRIBUTING](../CONTRIBUTING.md#making-a-change).
-- One more, `theDockKeepsOneLiveSetOfControlsInsideTheWindowAtEveryWidth`, failed once in a full run and passed when repeated.
+- `theDockKeepsOneLiveSetOfControlsInsideTheWindowAtEveryWidth` failed once in a full run of 3.0.0 and passed when repeated.

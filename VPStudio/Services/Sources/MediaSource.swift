@@ -31,9 +31,13 @@ struct MediaSource: Codable, FetchableRecord, PersistableRecord, Identifiable, S
 
     var secretKey: String { "media-source.\(id)" }
 
+    private static let mediaIDPrefix = "movie-source-"
+    /// Whether this film was opened from Sources, not from a catalog.
+    static func owns(mediaID: String) -> Bool { mediaID.hasPrefix(mediaIDPrefix) }
+
     func mediaID(for path: String) -> String {
         let digest = SHA256.hash(data: Data("\(id)/\(path)".utf8))
-        return "movie-source-" + digest.map { String(format: "%02x", $0) }.joined()
+        return Self.mediaIDPrefix + digest.map { String(format: "%02x", $0) }.joined()
     }
 }
 

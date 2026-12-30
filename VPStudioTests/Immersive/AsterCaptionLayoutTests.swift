@@ -101,6 +101,17 @@ struct AsterCaptionLayoutTests {
         #expect(scene.eyeForControls(isShowing: true, present: { nil }, entry: entry) == entry, "no tracking: the entry's eyes")
     }
 
+    /// F03: the viewer had moved while the controls showed, then took another seat, and they covered the subtitles.
+    @Test func anotherSeatReadsTheEyesAgainWhileTheControlsShow() {
+        let scene = CinemaSceneEntities(), balanced = AsterSeat(.default), back = AsterSeat(.backRow)
+        let entry = SIMD3<Float>(0, 1.6, 0), lower = SIMD3<Float>(0, 1.2, 0), later = SIMD3<Float>(0, 1.4, 0)
+        #expect(scene.eyeForControls(isShowing: true, seat: balanced, present: { entry }, entry: entry) == entry)
+        #expect(scene.eyeForControls(isShowing: true, seat: balanced, present: { lower }, entry: entry) == entry, "they followed the head")
+        #expect(scene.eyeForControls(isShowing: true, seat: back, present: { lower }, entry: entry) == lower, "still the old eyes")
+        #expect(scene.eyeForControls(isShowing: true, seat: back, present: { later }, entry: entry) == lower, "they followed the head")
+        #expect(scene.eyeForControls(isShowing: false, seat: balanced, present: { later }, entry: entry) == lower, "they jumped while they faded")
+    }
+
     /// With the eyes lower than on entry the deck still starts below the picture and below the last line of text.
     @Test func theDeckStaysBelowThePictureForLowerEyes() throws {
         let entry = SIMD3<Float>(0.3, 1.7, -2)

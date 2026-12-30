@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.0.1 (build 111)
+
+Playing and resuming:
+
+- Resume on Home and in Library → History opens a film from Library → Sources again, from the same folder or server and at its saved position. A film in a folder or on a server that was last watched in 3.0.0 has to be opened in Sources once more first. If a location was forgotten or a file is gone, the message says so. The saved position stays.
+- Subtitles that come on after Resume or a skip show the line that is up at that moment, for local files too.
+- In a room, choosing another seat puts the controls where you are looking from now. Before, they could cover the subtitles if you had moved.
+
+Library and settings:
+
+- Sources: canceling a refresh keeps the files on the page. **Retry** repeats what failed, for example opening the film, and not only the folder's list.
+- Setting up the metadata key while importing a list of titles keeps the list you typed.
+- Quick Jump: Return opens the row that is highlighted.
+- Privacy & Data: the message about a saved or failed change stays in view, at the largest text size too.
+- The main window has a smallest size. Before, it could be made so low that Back and the last rows were cut off.
+
+Tests: three movie session tests that failed in 3.0.0 expected older behavior. They now check what the app does.
+
 ## 3.0.0 (build 110)
 
 - Privacy & Data: the three choices stay where they are when one is saved. Before, a second press in the same place could choose another mode. One line above them says which mode is on, that a choice is being saved, or that it could not be saved and which mode stays on.

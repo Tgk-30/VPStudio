@@ -96,7 +96,7 @@ Stuck? See [building and troubleshooting](docs/BUILDING.md).
 
 ## Before you rely on it
 
-This is version 3.0.0, build 110. The main limits today:
+This is version 3.0.1, build 111. The main limits today:
 
 - Some films have shown small, regular skips on a headset. The cause is not confirmed.
 - Sound direction in rooms, HDR, Dolby Vision and 3D depth still need checking on a headset.

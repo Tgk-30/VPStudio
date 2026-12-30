@@ -80,14 +80,33 @@ final class NativeSubtitleLookback: @unchecked Sendable {
         queue.async { [weak self] in self?.search(place, id) }
     }
 
-    /// Another track was chosen soon after a skip: its line may lie behind it too.
-    func show(_ tracks: Set<Int32>) {
+    /// A skip while no line was on screen: nothing to look for yet.
+    func remember(_ place: Place) {
+        lock.withLock {
+            guard !isClosed else { return }
+            current += 1
+            last = place
+            last?.tracks = []
+        }
+    }
+
+    /// Another track was chosen soon after a skip, or the subtitles were turned on: a line may lie behind it too.
+    /// Nil: every track.
+    func show(_ tracks: Set<Int32>?) {
+        let tracks = tracks ?? Set(decoders.keys)
         guard var place = lock.withLock({ last }), !tracks.isSubset(of: place.tracks) else { return }
+        // The clock can stand a little before the place it was sent to.
         let now = film()?.playhead ?? place.target
-        guard now >= place.target, now < place.target + NativeEnginePipeline.subtitlePreroll else { return }
-        place.target = now
+        guard now > place.target - 1, now < place.target + NativeEnginePipeline.subtitlePreroll else { return }
+        place.target = max(now, place.target)
         place.tracks = tracks
         find(place)
+    }
+
+    /// The subtitles were turned off. The place stays known for when they are turned on again.
+    func rest() {
+        let input = lock.withLock { current += 1; last?.tracks = []; return sideInput }
+        input?.abandonReadAhead()
     }
 
     /// The viewer is going elsewhere. Any thread; what is on its way for the old place is not waited for.

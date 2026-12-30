@@ -17,7 +17,6 @@ struct PrivacyModeSettingsView: View {
         VPPageShell(title: "Privacy & Data",
                     subtitle: "Choose which outside connections VPStudio may make. Applies immediately.",
                     suppressesBackgroundMaterial: true) {
-            status
             VPSettingsSection(title: "Connections", systemImage: "hand.raised",
                               footnote: "Video already playing keeps playing until it closes. Downloads, the on-device Library and History always work.") {
                 ForEach(NetworkMode.allCases) { option in
@@ -46,6 +45,13 @@ struct PrivacyModeSettingsView: View {
                 }
             }
         }
+        // Fixed below the page: a choice at its end must not get an answer that is scrolled out of sight.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            status
+                .padding(.horizontal, VPSpace.roomy)
+                .padding(.vertical, VPSpace.snug)
+                .background(.regularMaterial)
+        }
         .navigationTitle("")
         .onChange(of: appState.networkModeNotice, initial: true) { mode = appState.network.known }
         // The end of a save that began before this page was opened.
@@ -57,7 +63,7 @@ struct PrivacyModeSettingsView: View {
         .task { await appState.refreshNetworkMode(); mode = appState.network.known }
     }
 
-    /// Always there and always the same height. The choices below must not move when one is saved: a second press
+    /// Always there and always the same height. The choices above must not move when one is saved: a second press
     /// in the same place would then choose another mode.
     private var status: some View {
         let notice = notice

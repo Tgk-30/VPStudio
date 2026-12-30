@@ -62,6 +62,7 @@ final class CinemaSceneEntities {
     private var fixedHeadTransform: simd_float4x4?
     private var controlsEye: SIMD3<Float>?
     private var placedControls = false
+    private var controlsSeat: AsterSeat?
     #if DEBUG && targetEnvironment(simulator)
     var reportedControlsAttachment = false
     #endif
@@ -69,10 +70,14 @@ final class CinemaSceneEntities {
     /// Where the controls take the eyes to be: read each time they are revealed, then kept while
     /// they show and fade. Somebody who has sat down lower since the room opened gets them under
     /// the picture as they see it now; controls that follow the head swim in front of the film.
-    /// Without tracking they take the eyes of the entry, like the picture.
+    /// Without tracking they take the eyes of the entry, like the picture. Another seat moves them
+    /// anyway, so it reads the eyes again: from the old ones they could cover the subtitles.
     @MainActor
-    func eyeForControls(isShowing: Bool, present: () -> SIMD3<Float>?, entry: SIMD3<Float>) -> SIMD3<Float> {
-        if isShowing, !placedControls { controlsEye = present() }
+    func eyeForControls(isShowing: Bool, seat: AsterSeat? = nil, present: () -> SIMD3<Float>?, entry: SIMD3<Float>) -> SIMD3<Float> {
+        if isShowing, !placedControls || controlsSeat != seat {
+            controlsEye = present()
+            controlsSeat = seat
+        }
         placedControls = isShowing
         return controlsEye ?? entry
     }
@@ -1040,7 +1045,7 @@ public struct CinemaImmersiveContent: View {
             anchor.scale = SIMD3(repeating: pose.scale)
         } else if let screen = scene.screenEntity, let panel {
             let entry = CinemaImmersivePlacementPolicy.eyePosition(placementHeadTransform)
-            let eye = scene.eyeForControls(isShowing: isShowingImmersiveControls, present: {
+            let eye = scene.eyeForControls(isShowing: isShowingImmersiveControls, seat: seat, present: {
                 guard headTracker.isTracking else { return nil }
                 return CinemaImmersivePlacementPolicy.eyePosition(headTracker.headTransform)
             }, entry: entry)

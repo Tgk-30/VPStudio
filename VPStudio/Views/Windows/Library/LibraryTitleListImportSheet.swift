@@ -4,9 +4,9 @@ import UniformTypeIdentifiers
 struct LibraryTitleListImportSheet: View {
     let onImportComplete: (LibraryTitleListImportSummary) -> Void
     @Environment(AppState.self) private var appState
-    @Environment(\.dismiss) private var dismiss
     @State private var model = LibraryTitleListImportModel()
     @State private var choosesFile = false
+    @State private var showsMetadataSettings = false
     @State private var readingFile = false
     @State private var work: Task<Void, Never>?
 
@@ -14,10 +14,7 @@ struct LibraryTitleListImportSheet: View {
         NavigationStack {
             LibraryTitleListImportContent(model: model, readingFile: readingFile,
                 chooseFile: { choosesFile = true }, match: match, edit: edit, save: save,
-                openSettings: {
-                    appState.selectedTab = .settings
-                    dismiss()
-                })
+                openSettings: { showsMetadataSettings = true })
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         VPDismissButton(model.phase == .finished ? "Done" : "Close").buttonStyle(VPBarButtonStyle(isText: true))
@@ -32,6 +29,11 @@ struct LibraryTitleListImportSheet: View {
             case .success(let url): read(url)
             case .failure(let error): model.reportFileError(error)
             }
+        }
+        // On top of the list, which is still here afterwards.
+        .sheet(isPresented: $showsMetadataSettings) {
+            MetadataSettingsSheet(doneAccessibilityID: "library.match.metadataSettings.done",
+                                  onDone: { showsMetadataSettings = false })
         }
         .onDisappear { work?.cancel() }
     }

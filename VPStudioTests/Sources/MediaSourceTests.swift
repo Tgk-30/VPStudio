@@ -182,8 +182,9 @@ struct MediaSourceTests {
     @Test func migrationAndForgetKeepAccountOutOfSQLite() async throws {
         let store = try await store()
         try await store.database.writeInTransaction { db in
+            try db.drop(table: "source_places")
             try db.drop(table: "media_sources")
-            try db.execute(sql: "DELETE FROM grdb_migrations WHERE identifier = 'v32_media_sources'")
+            try db.execute(sql: "DELETE FROM grdb_migrations WHERE identifier IN ('v32_media_sources', 'v33_source_places')")
         }
         try await store.database.saveMediaItem(.init(id: "kept", type: .movie, title: "Kept"))
         try await store.database.migrate()

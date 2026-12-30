@@ -3,7 +3,7 @@ import GRDB
 
 actor SourceBrowser {
     let store: MediaSourceStore
-    private let files: SystemFileSource
+    let files: SystemFileSource
     private let cloudNetwork: CloudTransport
     private var snapshot: (source: String, path: String, page: ServerPage)?
 
@@ -218,7 +218,11 @@ actor SourceBrowser {
 
     func open(_ source: MediaSource, item: SourceItem) async throws -> SourcePlayback {
         guard item.playable else { throw SourceIssue.unsupported }
-        if source.address == nil { return try await files.open(source, item: item) }
+        if source.address == nil {
+            let playback = try await files.open(source, item: item)
+            await remember(item, in: item.id.split(separator: "/").dropLast().joined(separator: "/"), of: source)
+            return playback
+        }
         guard let snapshot, snapshot.source == source.id, snapshot.page.rows.contains(item) else { throw SourceIssue.changed }
         try await store.requireSaved(source)
         let input: SourceRangeInput
@@ -244,7 +248,16 @@ actor SourceBrowser {
             let request = URLRequest(url: try http.origin.url(item.id))
             input = try await SourceRangeInput.http(http, request: request, expectedSize: item.size)
         }
-        return try await SourcePlayback.prepare(stream: input.stream(for: item), source: source, item: item,
-                                                store: store, server: server)
+        let folder = snapshot.path
+        let playback = try await SourcePlayback.prepare(stream: input.stream(for: item), source: source, item: item,
+                                                        store: store, server: server)
+        await remember(item, in: folder, of: source)
+        return playback
+    }
+
+    /// A place that can't be kept costs a later Resume, not this film.
+    private func remember(_ item: SourceItem, in folder: String, of source: MediaSource) async {
+        do { try await store.remember(item, in: folder, of: source) }
+        catch { PlaybackTrace.emit("source place not kept") }
     }
 }

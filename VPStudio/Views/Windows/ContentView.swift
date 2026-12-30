@@ -356,6 +356,9 @@ struct MainWindowGlassSurface: ViewModifier {
 // MARK: - ContentView
 
 struct ContentView: View {
+    /// Smaller than this, a page loses its bar or its last rows.
+    static let minimumSize = CGSize(width: 900, height: 600)
+
     @Environment(AppState.self) private var appState
     @State private var mainWindowID = UUID()
     @Environment(\.scenePhase) private var scenePhase
@@ -661,7 +664,7 @@ struct ContentView: View {
                 }
             }
         }
-        .frame(minWidth: 900, minHeight: 600)
+        .frame(minWidth: Self.minimumSize.width, minHeight: Self.minimumSize.height)
         .animation(motion.animation, value: isShowingQuickStartPrompt)
     }
 

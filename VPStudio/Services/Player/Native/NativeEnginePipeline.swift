@@ -218,8 +218,8 @@ final class NativeEnginePipeline: @unchecked Sendable {
         opened = result
         if input.readsNetwork {
             input.setFilmInHand { [weak self] in self?.secondsInHand }
-            lookback = makeLookback()
         }
+        lookback = makeLookback()
         return result
     }
 
@@ -753,6 +753,7 @@ final class NativeEnginePipeline: @unchecked Sendable {
         // made a seek back look full: nothing was read again, and the lost
         // connection was only reported by the no-progress limit.
         resetReadEdges()
+        let prerolls = prerollCount
         try? input.withContext { context in
             condition.lock(); let rebuild = rebuildAudio; rebuildAudio = false; condition.unlock()
             if let switchAudio, switchAudio != audioDecoder?.streamIndex || rebuild, let streams = context.pointee.streams,
@@ -766,7 +767,7 @@ final class NativeEnginePipeline: @unchecked Sendable {
                 audioDecoder = decoder
             }
             // Behind the network the picture comes first, and `lookback` finds the lines that began before it.
-            if lookback == nil { prerollSubtitles(in: context, before: target) }
+            if !looksBehindTheFilm { prerollSubtitles(in: context, before: target) }
             if timeline != nil {
                 // MPEG-TS, HLS and the other loose formats: their seeks can land
                 // mid-GOP or after the target, so the keyframe is checked.
@@ -783,19 +784,28 @@ final class NativeEnginePipeline: @unchecked Sendable {
                 if !found, target > 0 { input.refuseUnindexedSkip() }
             }
         }
-        findEarlierLines(before: target)
+        findEarlierLines(before: target, hasReadBack: prerollCount != prerolls)
         audioDecoder?.flush()
         audioDecoder?.discardBefore = target > 0 ? target : nil
         hiddenBefore = target > 0 ? target : nil
         segmentStart = nil
     }
 
-    private func findEarlierLines(before target: Double) {
-        guard let lookback, target > 0.5, !isCovered(max(0, target - Self.subtitlePreroll), target) else { return }
+    private func findEarlierLines(before target: Double, hasReadBack: Bool) {
+        guard let lookback, target > 0.5, !subtitleDecoders.isEmpty, !isCovered(max(0, target - Self.subtitlePreroll), target) else { return }
         let (isShown, chosen) = edgeLock.withLock { (subtitlesShown, shownTracks) }
-        guard isShown, !condition.withLock({ stopped || pendingSeek != nil }) else { return }
-        lookback.find(.init(target: target, tracks: chosen ?? Set(subtitleDecoders.keys),
-                            timing: audioDecoder?.streamIndex ?? videoIndex, timeline: timeline))
+        guard !condition.withLock({ stopped || pendingSeek != nil }) else { return }
+        let place = NativeSubtitleLookback.Place(target: target, tracks: chosen ?? Set(subtitleDecoders.keys),
+                                                 timing: audioDecoder?.streamIndex ?? videoIndex, timeline: timeline)
+        guard isShown else {
+            // A film often opens at its saved place before its subtitles are on. They look from here once they are.
+            lookback.remember(place)
+            let (isShownNow, tracks) = edgeLock.withLock { (subtitlesShown, shownTracks) }
+            if isShownNow { lookback.show(tracks) }
+            return
+        }
+        // They can come on while a local file is being skipped in, too late for its reading back.
+        if !hasReadBack { lookback.find(place) }
     }
 
     // MARK: Subtitle preroll
@@ -837,7 +847,7 @@ final class NativeEnginePipeline: @unchecked Sendable {
     /// nobody would see.
     func setSubtitlesShown(_ shown: Bool, tracks: Set<Int32>? = nil) {
         edgeLock.withLock { subtitlesShown = shown; shownTracks = tracks }
-        if !shown { lookback?.abandon() } else if let tracks, !tracks.isEmpty { lookback?.show(tracks) }
+        if !shown { lookback?.rest() } else if tracks?.isEmpty != true { lookback?.show(tracks) }
     }
 
     /// Where the picture is (source time), from the player's clock; bounds
@@ -862,7 +872,9 @@ final class NativeEnginePipeline: @unchecked Sendable {
 
     /// Searches behind the film that ran to their end (tests and diagnostics).
     var lookbackCount: Int { lookback?.completedCount ?? 0 }
-    var looksBehindTheFilm: Bool { lookback != nil }
+    /// After a skip. A file on this device is read back for its lines before the skip instead, and is only looked
+    /// behind when its subtitles were off then.
+    var looksBehindTheFilm: Bool { lookback != nil && input.readsNetwork }
 
     /// Seek passes the last keyframe check needed (tests and diagnostics).
     fileprivate(set) var lastSeekPasses = 0

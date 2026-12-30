@@ -1155,7 +1155,8 @@ struct LibraryView: View {
                     onLoadOlder: loadOlderHistory,
                     onResume: { resumeHistory($0) }, onStartOver: { resumeHistory($0, startsOver: true) },
                     onDetails: openHistoryDetails, onRemove: { historyPendingRemoval = $0 },
-                    onDismissResumeRecovery: { if historySourceNotice?.rowID == $0 { historySourceNotice = nil } })
+                    onDismissResumeRecovery: { if historySourceNotice?.rowID == $0 { historySourceNotice = nil } },
+                    onOpenSources: { appState.openMediaSources() })
             } else {
                 posterWorkspace
             }
@@ -1255,6 +1256,11 @@ struct LibraryView: View {
         .keptDestination(isPresented: $isShowingMediaSources) {
             MediaSourcesView()
                 .toolbar(.visible, for: .navigationBar)
+        }
+        .onChange(of: appState.wantsMediaSources, initial: true) { _, wanted in
+            guard wanted else { return }
+            appState.wantsMediaSources = false
+            if !appState.isResettingAllData { isShowingMediaSources = true }
         }
         #endif
         .keptDestination(isPresented: $isShowingYAWFViewingHistory) {

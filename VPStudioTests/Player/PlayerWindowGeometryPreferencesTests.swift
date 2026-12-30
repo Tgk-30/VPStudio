@@ -12,6 +12,17 @@ struct PlayerWindowGeometryPreferencesTests {
         #expect(preferences.resizingRestrictions != UIWindowScene.ResizingRestrictions.none)
     }
 
+    /// A page needs its smallest size; a movie in the same window doesn't.
+    @Test func thePagesKeepTheirSmallestSizeAndTheMovieDoesNot() {
+        let page = PlayerWindowGeometryPreferences.browser()
+        #expect(page.maximumSize == PlayerWindowGeometryPreferences.systemDefault, "the movie's largest size stayed")
+        #expect(page.size == nil && page.minimumSize == ContentView.minimumSize && page.resizingRestrictions == .freeform)
+        let after = PlayerWindowGeometryPreferences.browser(size: CGSize(width: 1_280, height: 300))
+        #expect(after.size == CGSize(width: 1_280, height: ContentView.minimumSize.height))
+        let movie = PlayerWindowGeometryPreferences.hostedPlayer()
+        #expect(movie.minimumSize == PlayerWindowGeometryPreferences.systemDefault && movie.size == nil && movie.resizingRestrictions == .freeform)
+    }
+
     @Test func unlockingDoesNotForceAWindowSizeOrRemoveSafetyBounds() {
         let preferences = PlayerWindowGeometryPreferences.freeform()
         #expect(preferences.size == nil)

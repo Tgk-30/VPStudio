@@ -1,6 +1,6 @@
 # Feature status
 
-What VPStudio 3.0 can do, and how far each part has been tested. Written for version 3.0.0, build 110.
+What VPStudio 3.0 can do, and how far each part has been tested. Written for version 3.0.1, build 111.
 
 | Mark | Meaning |
 | --- | --- |
@@ -9,7 +9,7 @@ What VPStudio 3.0 can do, and how far each part has been tested. Written for ver
 | **Partly** | Built, with automated tests or some steps seen. The whole flow has not been shown. |
 | **Not available** | No working feature. |
 
-Most of these checks were made on builds between 31 and 102, not all again on build 110. **None of these marks means "tested on a headset".** Earlier 3.0 builds have been used on a headset, but there is no feature-by-feature record from one.
+Most of these checks were made on builds between 31 and 102, not all again on build 111. **None of these marks means "tested on a headset".** Earlier 3.0 builds have been used on a headset, but there is no feature-by-feature record from one.
 
 ## Watching
 
@@ -18,7 +18,7 @@ Most of these checks were made on builds between 31 and 102, not all again on bu
 | Play, pause, seek, skip, volume, frame step | Simulator | Smoothness on a headset, where some films have skipped |
 | VPStudio Player (MKV, MP4 and other containers) and Apple's player | Simulator | Wide range of real files |
 | Playing over a network, skipping, reading ahead | Simulator, with a test server | Slow connections, and any connection on a headset |
-| Resume after closing the app | Simulator | A film opened from Sources resumes from Sources only, see [known issues](KNOWN_ISSUES.md). One slow resume was seen on a headset and has not been measured again |
+| Resume after closing the app | Simulator | Films from Sources: used with a test server; a folder has automated tests only. One slow resume was seen on a headset and has not been measured again |
 | Chapters, Skip Intro, Up Next, automatic next episode | Simulator | |
 | Speed from 0.25× to 3×, remembered per title | Simulator | How sound at speed is heard |
 | Audio track choice and memory | Simulator | Listening tests |

@@ -24,6 +24,8 @@ struct MediaSourcesView: View {
     @State private var work: Task<Void, Never>?
     @State private var ticket = UUID()
     @State private var message: String?
+    /// What Retry does: the step that failed or was cancelled.
+    @State private var unfinished: (@MainActor (SourceBrowser) async throws -> Void)?
 
     #if DEBUG
     /// Tests only: how often this page was built, opened or not.
@@ -112,7 +114,7 @@ struct MediaSourcesView: View {
                 browser = SourceBrowser(store: MediaSourceStore(database: appState.database, secrets: appState.secretStore,
                     gate: appState.dataMutationGate, generation: appState.dataMutationGeneration))
             }
-            reload(refresh: true)
+            reload(refresh: true, keepsRows: true)
         }
         .onDisappear { cancel() }
         .task(id: markRevision) {
@@ -139,6 +141,7 @@ struct MediaSourcesView: View {
             watched = []
             configureServer = false
             browser = nil
+            unfinished = nil
         }
     }
 
@@ -150,7 +153,7 @@ struct MediaSourcesView: View {
             .onChange(of: order) { reload() }
             Toggle("Videos only", isOn: $videosOnly)
                 .onChange(of: videosOnly) { reload() }
-            Button { reload(refresh: true) } label: { Label("Refresh", systemImage: "arrow.clockwise") }
+            Button { reload(refresh: true, keepsRows: true) } label: { Label("Refresh", systemImage: "arrow.clockwise") }
         }
         .disabled(work != nil)
     }
@@ -160,12 +163,16 @@ struct MediaSourcesView: View {
             HStack {
                 ProgressView()
                 Spacer()
-                Button("Cancel") { cancel() }
+                Button("Cancel") {
+                    cancel()
+                    // Without rows to go back to, the page would be blank.
+                    if selected != nil, listing == nil { message = "Loading was cancelled." }
+                }
             }
         } else if let message {
             Section {
                 Text(message)
-                Button("Retry") { reload(refresh: true) }
+                Button("Retry") { retry() }
             }
         }
     }
@@ -182,7 +189,9 @@ struct MediaSourcesView: View {
                         folders.append(item)
                         reload(refresh: true)
                     } else {
-                        perform { try await play(item, source: source, browser: $0) }
+                        perform(retrying: { try await reopen(item, source: source, browser: $0) }) {
+                            try await play(item, source: source, browser: $0)
+                        }
                     }
                 } label: {
                     HStack {
@@ -205,14 +214,7 @@ struct MediaSourcesView: View {
                 }
             } else if let offset = listing.nextOffset {
                 Button("Load More") {
-                    perform { browser in
-                        let next = try await browser.listing(source, path: folders.last?.id ?? "", order: order,
-                                                             videosOnly: videosOnly, refresh: false, offset: offset)
-                        try Task.checkCancellation()
-                        self.listing = next
-                        visible += SourceListing.pageSize
-                        markRevision = UUID()
-                    }
+                    perform { try await loadMore(source, from: offset, browser: $0) }
                 }
                 .disabled(work != nil)
             }
@@ -220,11 +222,17 @@ struct MediaSourcesView: View {
     }
 
     private func picked(_ result: Result<URL, Error>) {
-        guard case .success(let url) = result else { message = SourceIssue.permission.errorDescription; return }
+        guard case .success(let url) = result else {
+            unfinished = nil
+            message = SourceIssue.permission.errorDescription
+            return
+        }
         perform { browser in
             let source = try await browser.save(url)
             try Task.checkCancellation()
             selected = source
+            // It is saved now: Retry must not save it a second time.
+            unfinished = { try await load($0, refresh: true, playSingleFile: true) }
             try await load(browser, refresh: true, playSingleFile: true)
         }
     }
@@ -241,10 +249,13 @@ struct MediaSourcesView: View {
         work = nil
     }
 
-    private func perform(_ operation: @escaping @MainActor (SourceBrowser) async throws -> Void) {
+    /// Retry does `again` when that is not the operation itself.
+    private func perform(retrying again: (@MainActor (SourceBrowser) async throws -> Void)? = nil,
+                         _ operation: @escaping @MainActor (SourceBrowser) async throws -> Void) {
         guard let browser, !appState.isResettingAllData else { return }
         cancel()
         message = nil
+        unfinished = again ?? operation
         let current = ticket
         work = Task { @MainActor in
             defer { if ticket == current { work = nil } }
@@ -257,9 +268,38 @@ struct MediaSourcesView: View {
         }
     }
 
-    private func reload(refresh: Bool = false, playSingleFile: Bool = false) {
-        listing = nil
-        watched = []
+    private func retry() {
+        guard let unfinished else { return reload(refresh: true, keepsRows: true) }
+        perform(unfinished)
+    }
+
+    /// The folder first: the file may have been replaced, and is then opened as it is now.
+    private func reopen(_ item: SourceItem, source: MediaSource, browser: SourceBrowser) async throws {
+        try await load(browser, refresh: true, playSingleFile: false)
+        while true {
+            if let now = listing?.items.first(where: { $0.id == item.id }) {
+                return try await play(now, source: source, browser: browser)
+            }
+            guard let offset = listing?.nextOffset else { throw SourceIssue.missing }
+            try await loadMore(source, from: offset, browser: browser)
+        }
+    }
+
+    private func loadMore(_ source: MediaSource, from offset: Int, browser: SourceBrowser) async throws {
+        let next = try await browser.listing(source, path: folders.last?.id ?? "", order: order,
+                                             videosOnly: videosOnly, refresh: false, offset: offset)
+        try Task.checkCancellation()
+        listing = next
+        visible += SourceListing.pageSize
+        markRevision = UUID()
+    }
+
+    /// `keepsRows`: the same folder again. Its rows stay until the new ones are here, also if that fails or is cancelled.
+    private func reload(refresh: Bool = false, playSingleFile: Bool = false, keepsRows: Bool = false) {
+        if !keepsRows {
+            listing = nil
+            watched = []
+        }
         markRevision = UUID()
         perform { try await load($0, refresh: refresh, playSingleFile: playSingleFile) }
     }
@@ -293,10 +333,7 @@ struct MediaSourcesView: View {
         guard admission == .allowed else { message = admission.message; return }
         guard appState.activePlayerSession == nil, !appState.isPlayerSessionClosing(nil) else { throw SourceIssue.playerBusy }
         appState.beginEmbeddedPlayerSession(request)
-        playback.access?.retainForPlayback(in: appState, id: request.id)
-        if let reporter = playback.reporter {
-            ServerWatchReporter(reporter: reporter).start(in: appState, id: request.id)
-        }
+        playback.attach(to: appState)
         presentPlayerWindow(request)
     }
 }

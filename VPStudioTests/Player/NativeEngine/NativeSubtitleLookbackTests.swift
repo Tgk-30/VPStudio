@@ -103,6 +103,47 @@ struct NativeSubtitleLookbackTests {
         #expect(pipeline.lookbackCount == 0)
     }
 
+    /// Resume opens the film in the middle of a line, and its subtitles come on a moment later: chosen again from the
+    /// viewer's last film, or by hand. The line on screen at the saved place has to come with them.
+    @Test(arguments: [First.Film.text, .signs, .tabled, .transport], [false, true])
+    func subtitlesTurnedOnAfterResumingShowTheLineThatIsUp(film: First.Film, isLocal: Bool) async throws {
+        let server = try First.server(film)
+        defer { server.stop() }
+        let pipeline: NativeEnginePipeline, opened: NativeEnginePipeline.Opened
+        if isLocal {
+            // The way the player opens a file, not a reader of the test's own.
+            var url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)-\(film.rawValue)")
+            if film.isLoose {
+                try (0..<12).map { try Data(contentsOf: ContainerFixtures.url("NativeSeekLoose/part\($0).ts")) }
+                    .reduce(Data(), +).write(to: url)
+            } else {
+                url = try ContainerFixtures.url(film.rawValue)
+            }
+            let stream = Fixtures.stream(url: url.absoluteString, codec: .h264, fileName: film.rawValue)
+            let input = try await Task.detached { try NativeEngineSource.open(stream, networkChunkBytes: 4_096) }.value
+            pipeline = NativeEnginePipeline(input: input)
+            opened = try await Task.detached { [pipeline] in try pipeline.open() }.value
+            #expect(!pipeline.looksBehindTheFilm)
+        } else {
+            (pipeline, opened) = try await First.open(film, server)
+        }
+        defer { pipeline.stop() }
+        let track = try #require(opened.subtitles.first)
+        pipeline.setSubtitlesShown(false)
+        pipeline.start(at: film.target)
+        pipeline.setPlayhead(film.target)
+        try #require(await NativeEngineFixtures.wait(20) { (pipeline.videoBufferedUntil ?? 0) >= film.target })
+        pipeline.setSubtitlesShown(true, tracks: [track.index])
+        #expect(await NativeEngineFixtures.wait(20) { !track.cues(at: film.target).isEmpty }, "no line at \(film.target) s")
+        #expect(pipeline.prerollCount == 0, "the film's own reader went back for it")
+        // Off and on again, before anything else was read, asks for nothing twice.
+        _ = await NativeEngineFixtures.wait(10) { pipeline.lookbackCount == 1 }
+        pipeline.setSubtitlesShown(false)
+        pipeline.setSubtitlesShown(true, tracks: [track.index])
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(pipeline.lookbackCount == 1)
+    }
+
     // MARK: Pieces no longer than the film lasts
 
     /// The recorded hitch: 480p at 8 Mbit/s over 16.35 Mbit/s with 40 ms to the answer. 2.10 MB had come in 0.98 s,

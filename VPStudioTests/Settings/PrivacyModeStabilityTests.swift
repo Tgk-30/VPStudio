@@ -17,21 +17,24 @@ struct PrivacyModeStabilityTests {
         private let size: DynamicTypeSize
         private(set) var live: SwiftUIViewDiagnosticHost.LiveHost
 
-        init(_ state: AppState, size: DynamicTypeSize) {
+        private let height: CGFloat
+
+        init(_ state: AppState, size: DynamicTypeSize, height: CGFloat = 1_600) {
             self.state = state
             self.size = size
-            live = Self.host(state, size)
+            self.height = height
+            live = Self.host(state, size, height)
         }
 
-        private static func host(_ state: AppState, _ size: DynamicTypeSize) -> SwiftUIViewDiagnosticHost.LiveHost {
+        private static func host(_ state: AppState, _ size: DynamicTypeSize, _ height: CGFloat) -> SwiftUIViewDiagnosticHost.LiveHost {
             SwiftUIViewDiagnosticHost.LiveHost(NavigationStack { PrivacyModeSettingsView() }.environment(state)
-                .environment(\.dynamicTypeSize, size), width: 1_100, height: 1_600)
+                .environment(\.dynamicTypeSize, size), width: 1_100, height: height)
         }
 
         /// Back, and in again.
         func reopen() async {
             live.close()
-            live = Self.host(state, size)
+            live = Self.host(state, size, height)
             _ = await SwiftUIViewDiagnosticHost.waitUntil { self.frames.count == 3 && self.chosen.count == 1 }
         }
 
@@ -57,12 +60,12 @@ struct PrivacyModeStabilityTests {
         }
     }
 
-    private func page(size: DynamicTypeSize, database: DatabaseManager, in sandbox: ResetSandbox) async throws -> Page {
+    private func page(size: DynamicTypeSize, height: CGFloat = 1_600, database: DatabaseManager, in sandbox: ResetSandbox) async throws -> Page {
         let state = IsolatedAppState.make(database: database)
         state.resetDependencies = sandbox.dependencies
         state.networkModeRetryDelay = .seconds(600)
         await state.refreshNetworkMode()
-        let page = Page(state, size: size)
+        let page = Page(state, size: size, height: height)
         try #require(await SwiftUIViewDiagnosticHost.waitUntil { page.frames.count == 3 }, "\(page.live.accessibleText())")
         return page
     }
@@ -222,6 +225,41 @@ struct PrivacyModeStabilityTests {
         #expect(await SwiftUIViewDiagnosticHost.waitUntil { page.chosen == [.fullLocal] && page.says("Full Local is on.") })
         #expect(page.state.network.known == .fullLocal && !page.says("Couldn’t save"))
         expectUnmoved(page, before)
+    }
+
+    /// In a low window the last choice is pressed with the page scrolled down. The answer has to be in view there, and
+    /// must not lie over the choice: it stands at the window's lower edge, outside what scrolls.
+    @Test(.timeLimit(.minutes(2)), arguments: sizes)
+    func theAnswerIsInViewWhereverThePageIsScrolled(size: DynamicTypeSize) async throws {
+        let sandbox = try ResetSandbox()
+        defer { sandbox.close() }
+        let database = try await UnreadableChoiceTests.database()
+        let page = try await page(size: size, height: 600, database: database, in: sandbox)
+        defer { page.live.close() }
+        await settle()
+        let root = page.live.rootView
+        func answer(_ words: String) throws -> CGRect {
+            let elements = SwiftUIViewDiagnosticHost.elements(root)
+            return try #require(elements.first { ($0.accessibilityLabel ?? "").contains(words) }?.accessibilityFrame)
+        }
+        let window = root.convert(root.bounds, to: nil)
+        let rest = try answer("Standard is on.")
+        #expect(rest.minY > window.midY && rest.maxY <= window.maxY, "\(rest) in \(window)")
+        let before = page.frames
+        let offline = try #require(before[.offline])
+        try await database.writeInTransaction { try $0.execute(sql: UnreadableChoiceTests.away) }
+        page.press(at: CGPoint(x: offline.midX, y: offline.midY))
+        #expect(await SwiftUIViewDiagnosticHost.waitUntil { page.says("Couldn’t save the privacy mode. Standard stays on.") })
+        await settle()
+        let failed = try answer("Couldn’t save")
+        #expect(abs(failed.minY - rest.minY) < 0.5 && failed.maxY <= window.maxY, "from \(rest) to \(failed)")
+        expectUnmoved(page, before, "after the failure")
+        // The end of the page can be scrolled clear of it.
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            (view as? UIScrollView) ?? view.subviews.lazy.compactMap(scrollView).first
+        }
+        let scroll = try #require(scrollView(root))
+        #expect(scroll.adjustedContentInset.bottom >= window.maxY - rest.minY, "\(scroll.adjustedContentInset)")
     }
 
     /// The mode could not be read when the page opened. The choice clears that line here and on the card above the
