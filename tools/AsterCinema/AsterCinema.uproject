@@ -1,0 +1,10 @@
+{
+    "FileVersion": 3,
+    "Category": "Film & Television",
+    "Description": "Authoring stage for VPStudio's Aster auditorium",
+    "Plugins": [
+        { "Name": "USDImporter", "Enabled": true },
+        { "Name": "PythonScriptPlugin", "Enabled": true },
+        { "Name": "EditorScriptingUtilities", "Enabled": true }
+    ]
+}

@@ -1,0 +1,26 @@
+{
+  "NativeMediaOpusAV1Stereo20.mkv": {
+    "bytes": 1178911,
+    "sha256": "7c097db695b96ef7811b90f034cc8160dbd6a5f326fb422ead613b26d68fe8b9"
+  },
+  "NativeMediaOpusGain6dB.mkv": {
+    "bytes": 629486,
+    "sha256": "818576eca27e8e9dcbf063e92e947ac87d2c64e9eebf1643f5c6dce9a71377fc"
+  },
+  "NativeMediaOpusStereo20.mkv": {
+    "bytes": 629486,
+    "sha256": "22560aee6500d3cdaced0f16dcc2624fb9258bb9bcd3479952a7b0b991a7adb0"
+  },
+  "NativeMediaOpusStereo2p5.mkv": {
+    "bytes": 695576,
+    "sha256": "856aed5b0bf07f9ef29cdf53de283ca5583e16f71f3938793d183989a1b5402f"
+  },
+  "NativeMediaOpusStereo60.mkv": {
+    "bytes": 597962,
+    "sha256": "ac83961ff91a7d3e3f5aa7276ecba5e4c75e14acda38c4ff4b4448b28a298656"
+  },
+  "NativeMediaOpusSurround20.mkv": {
+    "bytes": 854581,
+    "sha256": "190ff120929011c534eebe989069c8ef6b4ae0c7da6e06e8631a9a37f5ab0acc"
+  }
+}

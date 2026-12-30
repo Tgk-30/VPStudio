@@ -1,0 +1,26 @@
+{
+  "NativeMediaVP9AltRefClock.mkv": {
+    "bytes": 4564054,
+    "sha256": "582908f1270bf92089c8dada83691cdeed3a73103815130383c8300c9796d455"
+  },
+  "NativeMediaVP9HDR10Clock.mkv": {
+    "bytes": 758582,
+    "sha256": "22b0f293c136f00b77ae23a1196158098f85e3a3cb56b13b713ec158d5000af5"
+  },
+  "NativeMediaVP9HDR10FourKClock.mkv": {
+    "bytes": 697128,
+    "sha256": "999002695e9ef73a510eb848b57ed95d24e8467397b17ec0e372c58776915bf8"
+  },
+  "NativeMediaVP9HLGClock.mkv": {
+    "bytes": 758582,
+    "sha256": "526d47ae9d6fb9780ec81e643978049ad35dedf403d042831102ce7d1db8f9a0"
+  },
+  "NativeMediaVP9SDR10Clock.mkv": {
+    "bytes": 758582,
+    "sha256": "252a62755a621cebb8a7382a075718d65001318a7c4e8e8c3ff7cfbcc458c9e2"
+  },
+  "NativeMediaVP9SDR8Clock.mkv": {
+    "bytes": 5109117,
+    "sha256": "0de07910c632487b225b7dfae43e5bfb8aa3541beb115824f8ea1aaad2144eaa"
+  }
+}

@@ -1,0 +1,89 @@
+#usda 1.0
+(
+    defaultPrim = "CinemaReflection"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "CinemaReflection"
+{
+    def Material "Material"
+    {
+        asset inputs:Lightmap
+        color3f inputs:HouseTint = (0, 0, 0)
+        token outputs:mtlx:surface.connect = </CinemaReflection/Material/Surface.outputs:out>
+        token outputs:realitykit:vertex
+
+        # The apron and its reflection occupy a single surface. The house
+        # fader only changes the baked light, never the reflected picture.
+        def Shader "Baked"
+        {
+            uniform token info:id = "ND_image_color3"
+            asset inputs:file.connect = </CinemaReflection/Material.inputs:Lightmap>
+            color3f outputs:out
+        }
+        def Shader "House"
+        {
+            uniform token info:id = "ND_multiply_color3"
+            color3f inputs:in1.connect = </CinemaReflection/Material/Baked.outputs:out>
+            color3f inputs:in2.connect = </CinemaReflection/Material.inputs:HouseTint>
+            color3f outputs:out
+        }
+        def Shader "Lit"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </CinemaReflection/Material/House.outputs:out>
+            color3f inputs:in2.connect = </CinemaReflection/Material/ReflectionBlend.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "Surface"
+        {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            color3f inputs:color.connect = </CinemaReflection/Material/Lit.outputs:out>
+            token outputs:out
+        }
+        def Shader "ViewDirection"
+        {
+            uniform token info:id = "ND_realitykit_viewdirection_vector3"
+            float3 outputs:out
+        }
+        def Shader "ReflectionSpecular"
+        {
+            uniform token info:id = "ND_realitykit_light_spill_specular"
+            float3 inputs:unreflected_direction.connect = </CinemaReflection/Material/ViewDirection.outputs:out>
+            color4f outputs:out
+        }
+        def Shader "Channels"
+        {
+            uniform token info:id = "ND_separate4_color4"
+            color4f inputs:in.connect = </CinemaReflection/Material/ReflectionSpecular.outputs:out>
+            float outputs:outr
+            float outputs:outg
+            float outputs:outb
+            float outputs:outa
+        }
+        def Shader "Color"
+        {
+            uniform token info:id = "ND_combine3_color3"
+            float inputs:in1.connect = </CinemaReflection/Material/Channels.outputs:outr>
+            float inputs:in2.connect = </CinemaReflection/Material/Channels.outputs:outg>
+            float inputs:in3.connect = </CinemaReflection/Material/Channels.outputs:outb>
+            color3f outputs:out
+        }
+        def Shader "Strength"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </CinemaReflection/Material/Channels.outputs:outa>
+            float inputs:in2 = 0.32
+            float outputs:out
+        }
+        def Shader "ReflectionBlend"
+        {
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg = (0, 0, 0)
+            color3f inputs:fg.connect = </CinemaReflection/Material/Color.outputs:out>
+            float inputs:mix.connect = </CinemaReflection/Material/Strength.outputs:out>
+            color3f outputs:out
+        }
+    }
+}

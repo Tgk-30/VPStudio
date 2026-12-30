@@ -1,0 +1,219 @@
+#usda 1.0
+(
+    defaultPrim = "AsterBounce"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "AsterBounce"
+{
+    def Material "Material"
+    {
+        asset inputs:Lightmap
+        color3f inputs:HouseTint = (1, 1, 1)
+        float3 inputs:Screen = (0, 2.8, -5.2)
+        float2 inputs:Moment = (-5.3, -2.385)
+        float2 inputs:Variance = (38.2024, 7.19104)
+        float2 inputs:Footprint = (-0.01415, 0.01792)
+        float inputs:Gain = 0
+        token outputs:mtlx:surface.connect = </AsterBounce/Material/Surface.outputs:out>
+        token outputs:realitykit:vertex
+
+        # Work in each mesh's own metres. Moving in the auditorium does not
+        # move the virtual lamp; only a relocated seating module needs a new offset.
+        def Shader "Point"
+        {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "model"
+            float3 outputs:out
+        }
+        def Shader "Normal"
+        {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "model"
+            float3 outputs:out
+        }
+        def Shader "Ray"
+        {
+            uniform token info:id = "ND_subtract_vector3"
+            float3 inputs:in1.connect = </AsterBounce/Material.inputs:Screen>
+            float3 inputs:in2.connect = </AsterBounce/Material/Point.outputs:out>
+            float3 outputs:out
+        }
+        def Shader "Direction"
+        {
+            uniform token info:id = "ND_normalize_vector3"
+            float3 inputs:in.connect = </AsterBounce/Material/Ray.outputs:out>
+            float3 outputs:out
+        }
+        def Shader "Cosine"
+        {
+            uniform token info:id = "ND_dotproduct_vector3"
+            float3 inputs:in1.connect = </AsterBounce/Material/Direction.outputs:out>
+            float3 inputs:in2.connect = </AsterBounce/Material/Normal.outputs:out>
+            float outputs:out
+        }
+        def Shader "Facing"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </AsterBounce/Material/Cosine.outputs:out>
+            float inputs:low = 0
+            float inputs:high = 1
+            float outputs:out
+        }
+        def Shader "Axis"
+        {
+            uniform token info:id = "ND_separate3_vector3"
+            float3 inputs:in.connect = </AsterBounce/Material/Ray.outputs:out>
+            float outputs:outx
+            float outputs:outy
+            float outputs:outz
+        }
+
+        # Approximate the distance-weighted centre of the dock in UV space.
+        # The fitted moments scale with the live region, not the baked wall.
+        def Shader "Radius2"
+        {
+            uniform token info:id = "ND_dotproduct_vector3"
+            float3 inputs:in1.connect = </AsterBounce/Material/Ray.outputs:out>
+            float3 inputs:in2.connect = </AsterBounce/Material/Ray.outputs:out>
+            float outputs:out
+        }
+        def Shader "XY"
+        {
+            uniform token info:id = "ND_combine2_vector2"
+            float inputs:in1.connect = </AsterBounce/Material/Axis.outputs:outx>
+            float inputs:in2.connect = </AsterBounce/Material/Axis.outputs:outy>
+            float2 outputs:out
+        }
+        def Shader "Offset"
+        {
+            uniform token info:id = "ND_multiply_vector2"
+            float2 inputs:in1.connect = </AsterBounce/Material/XY.outputs:out>
+            float2 inputs:in2.connect = </AsterBounce/Material.inputs:Moment>
+            float2 outputs:out
+        }
+        def Shader "Spread"
+        {
+            uniform token info:id = "ND_add_vector2FA"
+            float2 inputs:in1.connect = </AsterBounce/Material.inputs:Variance>
+            float inputs:in2.connect = </AsterBounce/Material/Radius2.outputs:out>
+            float2 outputs:out
+        }
+        def Shader "Mean"
+        {
+            uniform token info:id = "ND_divide_vector2"
+            float2 inputs:in1.connect = </AsterBounce/Material/Offset.outputs:out>
+            float2 inputs:in2.connect = </AsterBounce/Material/Spread.outputs:out>
+            float2 outputs:out
+        }
+        def Shader "Emitter"
+        {
+            uniform token info:id = "ND_add_vector2"
+            float2 inputs:in1.connect = </AsterBounce/Material/Mean.outputs:out>
+            float2 inputs:in2 = (0.5, 0.5)
+            float2 outputs:out
+        }
+
+        # Project the soft EXR footprint from the picture into the auditorium.
+        # Use RGB from the system diffuse node, not the sharp specular reflection.
+        def Shader "XZ"
+        {
+            uniform token info:id = "ND_combine2_vector2"
+            float inputs:in1.connect = </AsterBounce/Material/Axis.outputs:outx>
+            float inputs:in2.connect = </AsterBounce/Material/Axis.outputs:outz>
+            float2 outputs:out
+        }
+        def Shader "Projection"
+        {
+            uniform token info:id = "ND_multiply_vector2"
+            float2 inputs:in1.connect = </AsterBounce/Material/XZ.outputs:out>
+            float2 inputs:in2.connect = </AsterBounce/Material.inputs:Footprint>
+            float2 outputs:out
+        }
+        def Shader "MaskUV"
+        {
+            uniform token info:id = "ND_add_vector2"
+            float2 inputs:in1.connect = </AsterBounce/Material/Projection.outputs:out>
+            # The leading edge is 9.7% from the top of DefaultAttenuationMap.
+            float2 inputs:in2 = (0.5, 0.903)
+            float2 outputs:out
+        }
+        def Shader "Diffuse"
+        {
+            uniform token info:id = "ND_realitykit_light_spill_diffuse"
+            float2 inputs:emitterUV.connect = </AsterBounce/Material/Emitter.outputs:out>
+            float2 inputs:attenuationUV.connect = </AsterBounce/Material/MaskUV.outputs:out>
+            asset inputs:attenuationMap = @Ground/DefaultAttenuationMap.exr@
+            color4f outputs:out
+        }
+        def Shader "Channels"
+        {
+            uniform token info:id = "ND_separate4_color4"
+            color4f inputs:in.connect = </AsterBounce/Material/Diffuse.outputs:out>
+            float outputs:outr
+            float outputs:outg
+            float outputs:outb
+            float outputs:outa
+        }
+        def Shader "RGB"
+        {
+            uniform token info:id = "ND_combine3_color3"
+            float inputs:in1.connect = </AsterBounce/Material/Channels.outputs:outr>
+            float inputs:in2.connect = </AsterBounce/Material/Channels.outputs:outg>
+            float inputs:in3.connect = </AsterBounce/Material/Channels.outputs:outb>
+            color3f outputs:out
+        }
+
+        # Limit bright highlights, then modulate the original baked upholstery,
+        # carpet and acoustic panels. Occluded seams stay dark even in a bright cut.
+        def Shader "Limited"
+        {
+            uniform token info:id = "ND_clamp_color3FA"
+            color3f inputs:in.connect = </AsterBounce/Material/RGB.outputs:out>
+            float inputs:low = 0
+            float inputs:high = 1
+            color3f outputs:out
+        }
+        def Shader "Lambert"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </AsterBounce/Material/Facing.outputs:out>
+            float inputs:in2.connect = </AsterBounce/Material.inputs:Gain>
+            float outputs:out
+        }
+        def Shader "Bounce"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </AsterBounce/Material/Limited.outputs:out>
+            float inputs:in2.connect = </AsterBounce/Material/Lambert.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "Tint"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </AsterBounce/Material.inputs:HouseTint>
+            color3f inputs:in2.connect = </AsterBounce/Material/Bounce.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "Baked"
+        {
+            uniform token info:id = "ND_image_color3"
+            asset inputs:file.connect = </AsterBounce/Material.inputs:Lightmap>
+            color3f outputs:out
+        }
+        def Shader "Lit"
+        {
+            uniform token info:id = "ND_multiply_color3"
+            color3f inputs:in1.connect = </AsterBounce/Material/Baked.outputs:out>
+            color3f inputs:in2.connect = </AsterBounce/Material/Tint.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "Surface"
+        {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            color3f inputs:color.connect = </AsterBounce/Material/Lit.outputs:out>
+            token outputs:out
+        }
+    }
+}

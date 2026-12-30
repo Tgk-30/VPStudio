@@ -1,0 +1,65 @@
+#usda 1.0
+(
+    defaultPrim = "Cinema"
+    upAxis = "Z"
+    metersPerUnit = 0.01
+)
+
+# Convert Y-up metres to Unreal's Z-up centimetres before the importer
+# changes handedness. The same package goes into the visionOS target.
+def Xform "Cinema" (
+    prepend references = @../../VPStudio/Resources/Environments/AsterCinema.usdz@</Aster>
+    prepend variantSets = "Seat"
+    variants = { string Seat = "Balanced" }
+)
+{
+    matrix4d xformOp:transform = ( (0,-100,0,0), (0,0,100,0), (-100,0,0,0), (0,0,0,1) )
+    uniform token[] xformOpOrder = ["xformOp:transform"]
+
+    # Swap the section containing the viewing gap with the chosen tier.
+    variantSet "Seat" = {
+        "Balanced" {}
+        "Front" {
+            over "Row0" {
+                double3 xformOp:translate = (0,-0.68,3.2)
+            }
+            over "Tread0" {
+                double3 xformOp:translate = (0,-0.68,3.2)
+            }
+            over "Row2" {
+                double3 xformOp:translate = (0,-1.36,0)
+            }
+            over "Tread2" {
+                double3 xformOp:translate = (0,-1.36,0)
+            }
+        }
+        "Close" {
+            over "Row1" {
+                double3 xformOp:translate = (0,-0.68,3.2)
+            }
+            over "Tread1" {
+                double3 xformOp:translate = (0,-0.68,3.2)
+            }
+            over "Row2" {
+                double3 xformOp:translate = (0,-1.02,1.6)
+            }
+            over "Tread2" {
+                double3 xformOp:translate = (0,-1.02,1.6)
+            }
+        }
+        "Back" {
+            over "Row4" {
+                double3 xformOp:translate = (0,-0.68,3.2)
+            }
+            over "Tread4" {
+                double3 xformOp:translate = (0,-0.68,3.2)
+            }
+            over "Row2" {
+                double3 xformOp:translate = (0,0,6.4)
+            }
+            over "Tread2" {
+                double3 xformOp:translate = (0,0,6.4)
+            }
+        }
+    }
+}

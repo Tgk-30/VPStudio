@@ -1,0 +1,22 @@
+{
+  "NativeMediaVorbisStereo96.mkv": {
+    "bytes": 51607,
+    "sha256": "31d0e617edc50ac7ffb537804a1eb87f1c25f2d97ad213e6e7b4ced4b1091e31"
+  },
+  "NativeMediaVorbisStereo44.mkv": {
+    "bytes": 30230,
+    "sha256": "734ea877ca1491eb0334fa478e43b13807dcb2167523d0120d6ddd86224bd949"
+  },
+  "NativeMediaVorbisVP9.webm": {
+    "bytes": 4914703,
+    "sha256": "9c4d9df7bdd31609c4740c92817124e61a82270d350c52fe1f4425bad40da3a5"
+  },
+  "NativeMediaVorbisFixed48.mkv": {
+    "bytes": 38432,
+    "sha256": "ff2e738bf6e01c65b59311a382fde8a187107769bb86a7e5cfee9d8bd6fdf84e"
+  },
+  "NativeMediaVorbisStereo48.mkv": {
+    "bytes": 33022,
+    "sha256": "887b3ecffe8570eef3486f9403a87792d13655ef136784bcce7150773453a1c2"
+  }
+}

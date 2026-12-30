@@ -1,0 +1,61 @@
+# macOS
+.DS_Store
+
+# SwiftPM
+.build/
+.build-*/
+
+# Xcode
+DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcuserstate
+.swiftpm/xcode/xcuserdata/
+
+# Local env / secrets
+.env
+.env.*
+*.pem
+*.key
+# Made-up keys of the encrypted HLS test films
+!VPStudioTests/Fixtures/NativeMedia/**/*.key
+*.p12
+*.p8
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.log
+
+# Local smoke / markers
+.smoke-runs/
+.publishable_ready
+default.profraw
+.tmp-coverage.profdata
+test-results-swift-testing.xml
+
+# Build artifacts (SPM checkouts, derived data)
+Build/
+
+# QA test artifacts
+qa-artifacts/
+/artifacts/
+/tmp-visual-audit/
+
+# Local agent state, instructions, and scratch notes
+.codex-home/
+.codex/
+.agents/
+.claude/
+[Cc][Ll][Aa][Uu][Dd][Ee].[Mm][Dd]
+[Aa][Gg][Ee][Nn][Tt].[Mm][Dd]
+[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]
+[Gg][Oo][Aa][Ll].[Mm][Dd]
+VPSTUDIO_AI_WORKFLOW.md
+
+# Python bytecode from repository tools
+tools/**/__pycache__/
+
+# SwiftPM and Xcode per-user state inside local packages
+.swiftpm/

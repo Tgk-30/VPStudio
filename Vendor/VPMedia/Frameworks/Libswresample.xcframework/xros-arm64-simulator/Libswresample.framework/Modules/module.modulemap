@@ -1,0 +1,23 @@
+framework module Libswresample [system] {
+    umbrella "."
+    exclude header "xvmc.h"
+    exclude header "vdpau.h"
+    exclude header "qsv.h"
+    exclude header "dxva2.h"
+    exclude header "d3d11va.h"
+    exclude header "mathops.h"
+    exclude header "videotoolbox.h"
+    exclude header "hwcontext_vulkan.h"
+    exclude header "hwcontext_cuda.h"
+    exclude header "hwcontext_d3d11va.h"
+    exclude header "hwcontext_dxva2.h"
+    exclude header "hwcontext_opencl.h"
+    exclude header "hwcontext_qsv.h"
+    exclude header "hwcontext_vaapi.h"
+    exclude header "hwcontext_vdpau.h"
+    exclude header "hwcontext_drm.h"
+    exclude header "hwcontext_mediacodec.h"
+    exclude header "hwcontext_d3d12va.h"
+    exclude header "hwcontext_amf.h"
+    export *
+}

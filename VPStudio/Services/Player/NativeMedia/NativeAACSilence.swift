@@ -1,0 +1,16 @@
+import Foundation
+
+/// One AAC-LC access unit of 1,024 samples in which every channel is silent: a single scale factor band with
+/// codebook zero, so there is no spectrum at all. It decodes the same at every sample rate.
+enum NativeAACSilence {
+    static func unit(channels: Int?) -> Data? {
+        switch channels {
+        case 1: Data([0x00, 0xC8, 0x00, 0x80, 0x23, 0x80])
+        case 2: Data([0x21, 0x00, 0x49, 0x90, 0x02, 0x19, 0x00, 0x23, 0x80])
+        // Centre, front pair, back pair, low frequencies: the order of channel configuration 6.
+        case 6: Data([0x00, 0xC8, 0x00, 0x80, 0x20, 0x84, 0x01, 0x0C, 0x80, 0x10, 0xC8, 0x01, 0x04,
+                      0x60, 0x08, 0x64, 0x00, 0x86, 0x40, 0x08, 0x60, 0xC8, 0x00, 0x80, 0x23, 0x80])
+        default: nil
+        }
+    }
+}

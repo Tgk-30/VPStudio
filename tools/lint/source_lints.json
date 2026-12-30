@@ -1,0 +1,139 @@
+{
+  "_comment": [
+    "Source lints for VPStudio production code: 'this pattern must never appear' checks that used to be unit tests.",
+    "One rule list, two runners: tools/lint/source_lints.py (CI and release.sh) and the in-suite",
+    "SourceLintTests (VPStudioTests/Architecture/SourceLintTests.swift), so a local test run fails too.",
+    "Kinds: forbid (no line of the files may contain any token), require (the file must contain the token),",
+    "forbidInLogLines (no line that matches logCall may contain the token, unless it also contains 'unless').",
+    "Scope: 'files' (paths from the repository root) and/or 'directories' (every *.swift directly inside);",
+    "with neither, every Swift file under VPStudio/. A listed file or directory that no longer exists is a violation."
+  ],
+  "logCall": "\\b(Logger|logger|log|os_log|print|NSLog)\\b",
+  "rules": [
+    {
+      "kind": "forbid",
+      "tokens": ["try! NSRegularExpression", "try!NSRegularExpression"],
+      "reason": "Build regexes with try and handle failure; a forced try crashes on a bad pattern."
+    },
+    {
+      "kind": "forbidInLogLines",
+      "token": "localizedDescription",
+      "unless": "privacy: .private",
+      "reason": "Log lines must pass errors through IndexerLogSanitizer.redactedErrorMessage(error); a localized description can carry tokens, hosts or file paths."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["\\(error.localizedDescription)"],
+      "files": [
+        "VPStudio/Services/Player/Immersive/HeadTracker.swift",
+        "VPStudio/Services/Player/Rendering/HDRMetadataExtractor.swift",
+        "VPStudio/Services/AI/Local/LocalDownloadService.swift",
+        "VPStudio/Services/AI/Local/LocalModelCatalogStore.swift"
+      ],
+      "reason": "These services log runtime errors; use IndexerLogSanitizer.redactedErrorMessage(error)."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["localizedDescription", "\\(error)", "\\(error, privacy: .public)", "\\(reason, privacy: .public)"],
+      "files": ["VPStudio/App/AppState.swift"],
+      "reason": "AppState warnings (environmentBootstrapWarning, indexerReloadWarning, database fallbacks) and logs go through AppStateErrorPresentationPolicy.displayMessage(for:); raw error text can carry tokens, hosts or paths."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["localizedDescription", "\\(error)", "\\(error, privacy: .public)", "\\(reason, privacy: .public)"],
+      "files": ["VPStudio/Services/Debrid/DebridManager.swift"],
+      "reason": "DebridManager logs resolve and cache errors; use Self.sanitizedErrorDescription (IndexerLogSanitizer.redactedErrorMessage) so tokens and request URLs never reach a log."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["\\(error)", "\\(error, privacy: .public)", "\\(reason, privacy: .public)"],
+      "directories": ["VPStudio/Services/Debrid"],
+      "reason": "Debrid services handle API tokens and signed links; never interpolate a raw error into a message or log."
+    },
+    {
+      "kind": "require",
+      "file": "VPStudio/Views/Windows/Player/PlayerView.swift",
+      "token": "        #if DEBUG\n        let redacted = IndexerLogSanitizer.redactedMessage(message)\n        log.log(\"PBTRACE \\(redacted, privacy: .public)\")\n        #endif\n",
+      "reason": "PlaybackTrace.emit takes any text: file names, hosts, the angle of the viewer's head. Only a Debug build may put it in the public log."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["context: stream.fileName", "context: resolvedMediaTitle", ":\\(stream.fileName)\"", ":\\(resolvedMediaTitle)\""],
+      "reason": "Runtime diagnostics write a public log line in Release too: words and numbers only, never what is being watched."
+    },
+    {
+      "kind": "forbid",
+      "tokens": [
+        "\\(reason, privacy: .public)", "redactedErrorMessage(error), privacy: .public", "lastPathComponent, privacy: .public",
+        "\\(selected.name, privacy: .public)", "\\(entity.name, privacy: .public)", "\\(string, privacy: .public)",
+        "\\(importStatus, privacy: .public)", "\\(fixturePath, privacy: .public)"
+      ],
+      "reason": "The text of an error can name a file, a folder or a host even after the sanitizer. Log it, and any name, as private."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["essage, privacy: .public)", "failureSummary, privacy: .public", "sanitizedError, privacy: .public", "sanitizedReason, privacy: .public"],
+      "files": ["VPStudio/App/AppState.swift", "VPStudio/ViewModels/Search/SearchViewModel.swift", "VPStudio/Services/Debrid/DebridManager.swift"],
+      "reason": "The text of an error can name a file, a folder or a host even after the sanitizer. Log it as private."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["UIImage(contentsOfFile:", "NSImage(contentsOf:"],
+      "files": ["VPStudio/Views/Components/MediaCardView.swift"],
+      "reason": "Card bodies must not decode files synchronously; use LocalFrameArtworkCache."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["pruneEmptyManualFolders"],
+      "files": ["VPStudio/Views/Windows/Library/LibraryCSVImportSheet.swift"],
+      "reason": "A CSV import must never delete the user's unrelated empty folders."
+    },
+    {
+      "kind": "require",
+      "token": "av_dict_set(&options, \"protocol_whitelist\", \"\", 0)",
+      "file": "VPStudio/Services/Player/NativeMedia/NativeMediaInput.swift",
+      "reason": "The native engine must keep FFmpeg from opening any URL itself, so stream reads stay behind VPStudio's SSRF checks and Privacy mode."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["avio_open"],
+      "reason": "FFmpeg must never open a URL itself (SSRF checks, Privacy mode): read through VPStudio's readers and a custom AVIOContext instead."
+    },
+    {
+      "kind": "require",
+      "token": "context.pointee.io_open = {",
+      "file": "VPStudio/Services/Player/Native/NativeEngineHLS.swift",
+      "reason": "HLS playlists, keys and segments must open through NativeHLSSource's io_open, never FFmpeg's protocols."
+    },
+    {
+      "kind": "require",
+      "token": "guard let scheme = url.scheme?.lowercased(), scheme == \"https\" || scheme == \"http\" else { throw refuse(.scheme) }",
+      "file": "VPStudio/Services/Player/Native/NativeEngineHLS.swift",
+      "reason": "A remote HLS playlist may only reference http(s) entries."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["DELETE", "httpBody"],
+      "files": ["VPStudio/Views/Windows/Settings/Destinations/YAWFServerOverviewView.swift"],
+      "reason": "The YAWF server overview is read-only; it must not send destructive requests or request bodies."
+    },
+    {
+      "kind": "forbid",
+      "tokens": ["print(", "debugPrint(", "NSLog(", "Logger(", "os_log("],
+      "files": ["VPStudio/Views/Windows/Detail/DetailView.swift"],
+      "reason": "The detail page handles titles, stream URLs and debrid choices; it must not print or log them directly."
+    },
+    {
+      "kind": "forbid",
+      "tokens": [".foregroundStyle(.green)", ".foregroundStyle(.blue)", ".background(.green"],
+      "files": [
+        "VPStudio/Views/Windows/Settings/Destinations/MetadataSettingsView.swift",
+        "VPStudio/Views/Windows/Settings/Destinations/DebridSettingsView.swift",
+        "VPStudio/Views/Windows/Settings/Destinations/TraktSettingsView.swift",
+        "VPStudio/Views/Windows/Settings/Destinations/AISettingsView.swift",
+        "VPStudio/Views/Windows/Settings/Destinations/IMDbImportSettingsView.swift"
+      ],
+      "reason": "Settings status colours come from VPColor (success, info, warning) so they stay legible in every look."
+    }
+  ]
+}
