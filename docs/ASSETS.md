@@ -7,7 +7,7 @@
 | Rooms and their previews | VPStudio's own models, built by [tools/environments](../tools/environments) and [tools/AsterCinema](../tools/AsterCinema) |
 | `DefaultAttenuationMap.exr` in `Packages/RealityKitContent` | The soft light map for movie reflections in the cinema, calculated by [light_spill.py](../tools/AsterCinema/light_spill.py) |
 | TMDB logo | TMDB's own, shown to credit it as a data source |
-| Screenshots, redrawn screens and room renders in `docs/images` | See [images/README.md](images/README.md). The film artwork in the redrawn screens is AI-generated for invented titles |
+| Screenshots, redrawn screens and room renders in `docs/images` | See [images/README.md](images/README.md). The film artwork in the redrawn screens and edited headset captures is AI-generated for invented titles |
 | Test films | Generated test patterns and tones |
 
 SHA-256 of the approved icon files, unchanged in this repository under `VPStudio/Assets.xcassets`:

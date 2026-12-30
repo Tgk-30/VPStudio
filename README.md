@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/home-redraw.webp" width="100%" alt="VPStudio's Home, redrawn with invented titles: a large banner for The Lantern Fleet, a Continue Watching row and the side bar">
+  <img src="docs/images/cinema-lights-on.webp" width="100%" alt="A film with lantern-lit airships over a turquoise sea on the screen of VPStudio Cinema, with blue ceiling light, rows of seats and the control panel in front">
 </p>
 
 <h1 align="center">VPStudio</h1>
@@ -14,7 +14,7 @@
   <a href="docs/KNOWN_ISSUES.md">Known issues</a>
 </p>
 
-<p align="center"><sub>Above: a drawing of Home with invented films, not a screenshot. <a href="#about-these-pictures">About these pictures</a></sub></p>
+<p align="center"><sub>VPStudio Cinema, captured on Apple Vision Pro. The film on the screen was replaced and the control panel redrawn. <a href="#about-these-pictures">About these pictures</a></sub></p>
 
 Pick a film from your own files, your home server or a service you already use. Watch it in a window, or sit down in a cinema, a lakeside cabin or a deck in space. VPStudio keeps your place, your lists and your subtitles in one visionOS app.
 
@@ -25,13 +25,21 @@ Pick a film from your own files, your home server or a service you already use. 
 
 Search by title, or start from a genre, a mood or a filter. Home brings back whatever you left half finished.
 
-<img src="docs/images/search.webp" width="100%" alt="Search with a search field, Filters, On This Device and picture tiles for ten genres">
+<img src="docs/images/home-redraw.webp" width="100%" alt="Redrawn Home: a large banner for The Lantern Fleet, a Continue Watching row and the side bar">
+
+Every title has a page with its versions, your rating and the cast.
+
+<img src="docs/images/title-page-redraw.webp" width="100%" alt="Redrawn film page for The Glass Orchard with Play, Watchlist, Sources, Trailer and Rate, and a row of painted cast portraits">
+
+<sub>Both are drawings with invented titles, not screenshots.</sub>
 
 ## Settle in
 
 Eight built-in rooms replace the space around you, with the screen ahead and the controls within reach. VPStudio Cinema has four seats to choose from and house lights you can dim. You can import rooms of your own too.
 
-<img src="docs/images/player-room.jpg" width="100%" alt="A film on the screen of the Lakeside Cabin, with a lake at dusk outside, a fire in the fireplace and a control panel in front">
+<img src="docs/images/cinema-lights-down.webp" width="100%" alt="VPStudio Cinema with the house lights down: only the film, a glowing forest at night, lights the room">
+
+<sub>Captured on a headset. The film on the screen was replaced.</sub>
 
 | VPStudio Cinema | Space |
 | :---: | :---: |
@@ -45,15 +53,19 @@ Eight built-in rooms replace the space around you, with the screen ahead and the
 
 In a window, the picture stays clear and the controls sit below it. Subtitles, chapters, speed and other versions of the film are one tap away.
 
-<img src="docs/images/player-subtitles.jpg" width="100%" alt="A film playing in its window. The Subtitles menu is open on English and French, and the controls sit below the picture">
+<img src="docs/images/player-window-redraw.webp" width="100%" alt="Redrawn player window: a red glider over a valley of crystals and flowers, with the title bar above and the controls below the picture">
+
+<sub>A drawing of the player, not a screenshot.</sub>
 
 [Open the full gallery](docs/GALLERY.md) for the library, calendar, downloads, more rooms and settings.
 
 ### About these pictures
 
-- **Simulator captures:** Search, the film in Lakeside Cabin and the player with its Subtitles menu. The film is a silent test film.
-- **Redrawn:** Home at the top. It follows the app's real layout, with invented titles and AI-generated artwork. It shows the optional side bar; the app starts with a tab bar below the window.
+- **Headset captures, edited:** the two of VPStudio Cinema. The room is as the app showed it on Apple Vision Pro, straightened and brightened. The films on the screen are AI-generated pictures, and the control panel was drawn again so that its text can be read.
+- **Redrawn:** Home, the film page and the player window. They follow the app's real layout, with invented titles and AI-generated artwork. Home and the film page show the optional side bar; the app starts with a tab bar below the window.
 - **Renders:** the four empty rooms, made in Blender from the app's own room models. They look a little different inside the app.
+
+The [gallery](docs/GALLERY.md) also has unedited captures from the simulator.
 
 [Where each picture comes from](docs/images/README.md)
 

@@ -2,10 +2,11 @@
 
 A tour of VPStudio 3.0. Pictures are captures from the visionOS simulator unless the text says otherwise:
 
+- **Edited headset captures** show VPStudio Cinema on Apple Vision Pro, with an AI-generated film picture put on the screen.
 - **Redrawn** pictures follow the app's real layout, with invented titles and AI-generated artwork. They show the optional side bar; the app starts with a tab bar below the window.
 - **Renders** are Blender pictures of the app's own room models.
 
-Titles are invented throughout, and the films playing are silent test films. [Where each picture comes from](images/README.md).
+Titles are invented throughout, and the films playing in the simulator are silent test films. [Where each picture comes from](images/README.md).
 
 [Browsing](#browsing) · [Library and calendar](#library-and-calendar) · [Player](#player) · [Subtitles](#subtitles) · [Rooms](#rooms) · [Settings](#settings)
 
@@ -23,9 +24,9 @@ You can also browse by streaming service. *(Redrawn, with made-up service marks)
 
 <img src="images/services-redraw.webp" width="100%" alt="Redrawn Browse by Service row with made-up service marks above a Top 10 row">
 
-A title page has Resume, versions, your rating and the cast in one place.
+A title page has versions, your rating and the cast in one place. *(Redrawn)*
 
-<img src="images/title-page.webp" width="100%" alt="A film page with Resume, Watchlist, Sources, Rate and Favorite">
+<img src="images/title-page-redraw.webp" width="100%" alt="Redrawn film page for The Glass Orchard with Play, Watchlist, Sources, Trailer and Rate, and a row of painted cast portraits">
 
 Search starts from a title, a genre or a mood.
 
@@ -47,7 +48,11 @@ Saved files are ready to play offline. *(Redrawn)*
 
 ## Player
 
-The controls sit below the picture and hide while you watch.
+The controls sit below the picture and hide while you watch. *(Redrawn)*
+
+<img src="images/player-window-redraw.webp" width="100%" alt="Redrawn player window: a red glider over a valley of crystals and flowers, with the title bar above and the controls below the picture">
+
+The same in the simulator, with a test film.
 
 <img src="images/player.jpg" width="100%" alt="A film playing in its window with a caption, and the controls below it: timeline with chapter marks, volume, chapters, resize, play, subtitles, speed and tools">
 
@@ -81,7 +86,15 @@ Playing in **Lakeside Cabin**, with the room controls open.
 
 <img src="images/player-room.jpg" width="100%" alt="A film on the screen of the Lakeside Cabin, with a lake at dusk outside, a fire in the fireplace and a control panel in front">
 
-**VPStudio Cinema** has four seats to choose from. *(Render)*
+**VPStudio Cinema** with the house lights on. *(Headset capture, edited: the film was replaced and the control panel redrawn)*
+
+<img src="images/cinema-lights-on.webp" width="100%" alt="A film with lantern-lit airships over a turquoise sea on the screen of VPStudio Cinema, with blue ceiling light, rows of seats and the control panel in front">
+
+And with the lights down. *(Headset capture, edited: the film was replaced)*
+
+<img src="images/cinema-lights-down.webp" width="100%" alt="VPStudio Cinema with the house lights down: only the film, a glowing forest at night, lights the room">
+
+It has four seats to choose from. *(Render)*
 
 <img src="../VPStudio/Resources/Environments/AsterCinemaSeats.jpg" width="100%" alt="Render of VPStudio Cinema: rows of leather seats, blue ceiling light and warm wall lamps">
 
