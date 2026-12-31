@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/cinema-lights-on.webp" width="100%" alt="A film with lantern-lit airships over a turquoise sea on the screen of VPStudio Cinema, with blue ceiling light, rows of seats and the control panel in front">
+  <img src="docs/images/home-redraw.webp" width="100%" alt="Redrawn VPStudio Home: The Lantern Fleet feature banner, Continue Watching and the optional side bar">
 </p>
 
 <h1 align="center">VPStudio</h1>
@@ -14,7 +14,7 @@
   <a href="docs/KNOWN_ISSUES.md">Known issues</a>
 </p>
 
-<p align="center"><sub>VPStudio Cinema, captured on Apple Vision Pro. The film on the screen was replaced and the control panel redrawn. <a href="#about-these-pictures">About these pictures</a></sub></p>
+<p align="center"><sub>Redrawn VPStudio Home, following the real app layout with invented titles and original AI-generated artwork. <a href="#about-these-pictures">About these pictures</a></sub></p>
 
 Pick a film from your own files, your home server or a service you already use. Watch it in a window, or sit down in a cinema, a lakeside cabin or a deck in space. VPStudio keeps your place, your lists and your subtitles in one visionOS app.
 
@@ -25,13 +25,12 @@ Pick a film from your own files, your home server or a service you already use. 
 
 Search by title, or start from a genre, a mood or a filter. Home brings back whatever you left half finished.
 
-<img src="docs/images/home-redraw.webp" width="100%" alt="Redrawn Home: a large banner for The Lantern Fleet, a Continue Watching row and the side bar">
 
 Every title has a page with its versions, your rating and the cast.
 
 <img src="docs/images/title-page-redraw.webp" width="100%" alt="Redrawn film page for The Glass Orchard with Play, Watchlist, Sources, Trailer and Rate, and a row of painted cast portraits">
 
-<sub>Both are drawings with invented titles, not screenshots.</sub>
+<sub>The Home and title-page images are drawings with invented titles, not screenshots.</sub>
 
 ## Settle in
 
