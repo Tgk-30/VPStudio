@@ -86,7 +86,7 @@ Playing in **Lakeside Cabin**, with the room controls open.
 
 <img src="images/player-room.jpg" width="100%" alt="A film on the screen of the Lakeside Cabin, with a lake at dusk outside, a fire in the fireplace and a control panel in front">
 
-**VPStudio Cinema** with the house lights on. *(Headset capture, edited: the film was replaced and the control panel redrawn)*
+**VPStudio Cinema** with the house lights on. *(Headset-based illustration: film replaced, controls redrawn and centered with AI-assisted retouching)*
 
 <img src="images/cinema-lights-on.webp" width="100%" alt="A film with lantern-lit airships over a turquoise sea on the screen of VPStudio Cinema, with blue ceiling light, rows of seats and the control panel in front">
 

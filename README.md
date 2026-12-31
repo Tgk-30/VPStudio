@@ -60,7 +60,7 @@ In a window, the picture stays clear and the controls sit below it. Subtitles, c
 
 ### About these pictures
 
-- **Headset captures, edited:** the two of VPStudio Cinema. The room is as the app showed it on Apple Vision Pro, straightened and brightened. The films on the screen are AI-generated pictures, and the control panel was drawn again so that its text can be read.
+- **Headset captures, edited:** the two of VPStudio Cinema. The rooms are based on the app's headset captures, straightened and brightened. The films on the screen are AI-generated pictures, and the control panel was drawn again so that its text can be read. The lights-on illustration was additionally retouched with AI to center the controls.
 - **Redrawn:** Home, the film page and the player window. They follow the app's real layout, with invented titles and AI-generated artwork. Home and the film page show the optional side bar; the app starts with a tab bar below the window.
 - **Renders:** the four empty rooms, made in Blender from the app's own room models. They look a little different inside the app.
 

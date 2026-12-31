@@ -31,11 +31,11 @@ The genre pictures in Search are the project owner's own. See [ASSETS.md](../ASS
 
 `cinema-lights-on.webp` and `cinema-lights-down.webp` started as the project owner's own captures of VPStudio Cinema on Apple Vision Pro, with a 3.0 test build.
 
-- **From the capture:** the room, its lights, the seats, and the place of the screen and the control panel. The pictures were straightened, cropped and brightened, so the room looks lighter than in the headset.
+- **From the capture:** the room, its lights, the seats, and the original placement of the screen and control panel. The pictures were straightened, cropped and brightened, so the room looks lighter than in the headset.
 - **Added:** the film pictures, which are AI-generated from written descriptions, with a faint glow around them. They replace the film that was playing. The size and shape of the picture on the screen were chosen to match a wide film.
-- **Drawn again:** the control panel with the house lights on, with an invented title. Its last line, a hint about Expand, was left out.
+- **Drawn again:** the control panel with the house lights on, with an invented title. Its last line, a hint about Expand, was left out. The finished lights-on illustration was later retouched with AI to center the controls beneath the screen.
 
-The captures were not sent to an image generator.
+The original headset captures were not sent to an image generator. The previously composited, fictional lights-on showcase image was used for the AI-assisted centering edit.
 
 ## Redrawn screens
 
